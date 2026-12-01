@@ -97,7 +97,7 @@
       }
     }
 
-    function detectOutline(){
+function detectOutline(){
       if(video.readyState<2||previewBox.style.display==="flex")return;
       const vw=video.videoWidth,vh=video.videoHeight;
       if(!vw)return;
@@ -150,20 +150,6 @@
         oCtx.strokeStyle="rgba(34,197,94,0.75)";oCtx.lineWidth=3;
         oCtx.setLineDash([12,8]);
         oCtx.strokeRect(overlay.width*0.06,overlay.height*0.06,overlay.width*0.88,overlay.height*0.88);
-      }
-    }
-
-      oCtx.clearRect(0,0,overlay.width,overlay.height);
-      if(filled>350&&filled<5800&&(maxX-minX)>14&&(maxY-minY)>14){
-        lastBox={minX:minX/80,minY:minY/80,maxX:(maxX+1)/80,maxY:(maxY+1)/80,sx,sy,sw,sh};
-        const bx=lastBox.minX*overlay.width,by=lastBox.minY*overlay.height;
-        const bw=(lastBox.maxX-lastBox.minX)*overlay.width,bh=(lastBox.maxY-lastBox.minY)*overlay.height;
-        oCtx.strokeStyle="#22c55e";oCtx.lineWidth=4;
-        oCtx.strokeRect(bx,by,bw,bh);
-        oCtx.fillStyle="rgba(34,197,94,0.12)";
-        oCtx.fillRect(bx,by,bw,bh);
-      }else{
-        lastBox=null;
       }
     }
 
