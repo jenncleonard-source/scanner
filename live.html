@@ -80,7 +80,7 @@
   </form>
 
   <script>
-    const HOST="://google.com";
+    const HOST="script.google.com";
     const ID="AKfycbwFpnx8UK7BINLgUFsBZEAzh-jOlLmak44zB_Hiv1E_AsRKxC9qEgVyM1h0SHdilNpXcg";
     const URL_EP="https://"+HOST+"/macros/s/"+ID+"/exec";
     const worker=(new URLSearchParams(location.search).get("worker")||"General").trim();
@@ -89,38 +89,29 @@
     const form=document.getElementById("postForm"),frame=document.getElementById("postFrame");
     form.action=URL_EP;
 
-    const homeBox=document.getElementById("homeBox"),multiBox=document.getElementById("multiBox"),noteInput=document.getElementById("noteInput");
-    const receiptBtn=document.getElementById("receiptBtn"),invStartBtn=document.getElementById("invStartBtn");
-    const finishInvBtn=document.getElementById("finishInvBtn"),invNextBtn=document.getElementById("invNextBtn"),cancelInvBtn=document.getElementById("cancelInvBtn");
-    const preview=document.getElementById("preview"),queueNote=document.getElementById("queueNote"),st=document.getElementById("status");
+    const homeBox=document.getElementById("homeBox"),multiTop=document.getElementById("multiTop"),multiBottom=document.getElementById("multiBottom");
+    const receiptBtn=document.getElementById("receiptBtn"),receiptCam=document.getElementById("receiptCam");
+    const invCam=document.getElementById("invCam"),invNextCam=document.getElementById("invNextCam");
+    const finishInvBtn=document.getElementById("finishInvBtn"),cancelInvBtn=document.getElementById("cancelInvBtn");
+    const st=document.getElementById("status"),prev=document.getElementById("preview");
 
-    const camModal=document.getElementById("camModal"),camModeLabel=document.getElementById("camModeLabel");
-    const closeCamBtn=document.getElementById("closeCamBtn"),snapBtn=document.getElementById("snapBtn");
-    const video=document.getElementById("video"),overlay=document.getElementById("overlay"),oCtx=overlay.getContext("2d");
-
-    let invoicePages=[],localInvCounter=1,waitRes=null,camMode="receipt";
-    let stream=null,detectTimer=null,smoothBox=null,captureBox=null;
-
-    const scanCanvas=document.createElement("canvas"),sCtx=scanCanvas.getContext("2d");
-    scanCanvas.width=64;scanCanvas.height=64;
+    let invoicePages=[],localInvCounter=1,waitRes=null;
 
     frame.onload=()=>{if(waitRes){const r=waitRes;waitRes=null;r();}};
 
     fetch(URL_EP+"?worker="+encodeURIComponent(worker))
-      .then(r=>r.text()).then(t=>{const n=parseInt(t,10);if(n>0)localInvCounter=n;}).catch(()=>{});
+      .then(r=>r.text())
+      .then(t=>{const n=parseInt(t,10);if(n>0)localInvCounter=n;})
+      .catch(()=>{});
 
-    async function sendToDrive(payloadObj){
-      if(!navigator.onLine)throw new Error("No internet connection");
-      const bodyStr=JSON.stringify(payloadObj);
-      try{
-        await fetch(URL_EP,{
-          method:"POST",
-          mode:"no-cors",
-          headers:{"Content-Type":"text/plain"},
-          body:bodyStr
-        });
-      }catch(e){}
-      await new Promise(r=>setTimeout(r,1500));
+    function sendToDrive(payloadObj){
+      return new Promise((resolve,reject)=>{
+        if(!navigator.onLine) return reject(new Error("No internet connection"));
+        document.getElementById("fPayload").value=JSON.stringify(payloadObj);
+        waitRes=resolve;
+        form.submit();
+        setTimeout(()=>{if(waitRes===resolve){waitRes=null;resolve();}},3000);
+      });
     }
 
 async function openCamera(mode){
