@@ -148,6 +148,7 @@ async function openCamera(mode){
       }
       camModal.style.display="none";
     }
+    
     function detectOutline(){
       if(video.readyState<2||!video.videoWidth)return;
       if(overlay.width!==overlay.clientWidth||overlay.height!==overlay.clientHeight){
@@ -182,8 +183,9 @@ async function openCamera(mode){
         }
       }
 
-      let target={minX:0.08,minY:0.08,maxX:0.92,maxY:0.92,detected:false};
-      if(filled>180&&filled<3900&&(maxX-minX)>10&&(maxY-minY)>10){
+     // Letter-size (8.5x11) proportioned fallback guide
+      let target={minX:0.08,minY:0.10,maxX:0.92,maxY:0.90,detected:false};
+      if(filled>140&&filled<3980&&(maxX-minX)>8&&(maxY-minY)>10){
         target={minX:minX/64,minY:minY/64,maxX:(maxX+1)/64,maxY:(maxY+1)/64,detected:true};
       }
 
