@@ -61,18 +61,18 @@
       .then(t=>{const n=parseInt(t,10);if(n>0)localInvCounter=n;})
       .catch(()=>{});
 
-    function sendToDrive(payloadObj){
-      return new Promise((resolve,reject)=>{
-        if(!navigator.onLine) return reject(new Error("No internet connection"));
-        const bodyStr=JSON.stringify(payloadObj);
-        // sendBeacon bypasses iOS Safari & Android CORS redirect blocks
-        if(navigator.sendBeacon && navigator.sendBeacon(URL_EP,bodyStr)){
-          setTimeout(()=>resolve(),1600);
-        }else{
-          fetch(URL_EP,{method:"POST",mode:"no-cors",body:bodyStr}).catch(()=>{});
-          setTimeout(()=>resolve(),1600);
-        }
-      });
+    async function sendToDrive(payloadObj){
+      if(!navigator.onLine) throw new Error("No internet connection");
+      const bodyStr=JSON.stringify(payloadObj);
+      try{
+        await fetch(URL_EP,{
+          method:"POST",
+          mode:"no-cors",
+          headers:{"Content-Type":"text/plain;charset=utf-8"},
+          body:bodyStr
+        });
+      }catch(e){}
+      await new Promise(r=>setTimeout(r,1500));
     }
 
     receiptCam.onchange=async(e)=>{
