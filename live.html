@@ -79,8 +79,10 @@
     const URL_EP="https://"+HOST+"/macros/s/"+ID+"/exec";
     const worker=(new URLSearchParams(location.search).get("worker")||"General").trim();
     document.getElementById("workerLabel").innerText="Folder: "+worker;
-
+  
     const form=document.getElementById("postForm"),frame=document.getElementById("postFrame");
+    form.action=URL_EP;
+
     const homeBox=document.getElementById("homeBox"),multiBox=document.getElementById("multiBox"),noteInput=document.getElementById("noteInput");
     const receiptBtn=document.getElementById("receiptBtn"),invStartBtn=document.getElementById("invStartBtn");
     const finishInvBtn=document.getElementById("finishInvBtn"),invNextBtn=document.getElementById("invNextBtn"),cancelInvBtn=document.getElementById("cancelInvBtn");
