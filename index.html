@@ -56,21 +56,25 @@
 
     let invoicePages=[],localInvCounter=1;
 
-    // Fetch today's next invoice number from Drive on page load
     fetch(URL_EP+"?worker="+encodeURIComponent(worker))
-      .then(r=>r.json())
-      .then(d=>{if(d&&d.nextInvoiceNum)localInvCounter=d.nextInvoiceNum;})
+      .then(r=>r.text())
+      .then(t=>{const n=parseInt(t,10);if(n>0)localInvCounter=n;})
       .catch(()=>{});
 
-    async function sendToDrive(payloadObj){
-      const bodyStr=JSON.stringify(payloadObj);
-      try{
-        await fetch(URL_EP,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:bodyStr});
-      }catch(e){}
-      await new Promise(r=>setTimeout(r,1400));
+    function sendToDrive(payloadObj){
+      return new Promise((resolve,reject)=>{
+        const xhr=new XMLHttpRequest();
+        xhr.open("POST",URL_EP,true);
+        xhr.onload=()=>{
+          const reply=xhr.responseText||"";
+          if(reply.startsWith("SAVED:")) resolve(reply.replace("SAVED:",""));
+          else reject(new Error(reply||"Upload failed"));
+        };
+        xhr.onerror=()=>reject(new Error("Network error during upload"));
+        xhr.send(JSON.stringify(payloadObj));
+      });
     }
 
-    // 1. Single Receipt Flow (immediately ready for next receipt after upload)
     receiptCam.onchange=async(e)=>{
       const file=e.target.files&&e.target.files[0];
       if(!file)return;
@@ -79,8 +83,8 @@
       try{
         const img64=await cropDocument(file);
         prev.src=img64;prev.style.display="block";
-        await sendToDrive({worker,type:"receipt",image:img64});
-        st.style.color="#4ade80";st.innerText="✓ Receipt saved! Ready for next receipt.";
+        const savedName=await sendToDrive({worker,type:"receipt",image:img64});
+        st.style.color="#4ade80";st.innerText="✓ Saved "+savedName+" — Ready for next!";
       }catch(err){
         st.style.color="#f87171";st.innerText="Error: "+(err.message||err);
       }finally{
@@ -88,7 +92,6 @@
       }
     };
 
-    // 2. Multi-Page Invoice Capture Flow
     async function handleInvoicePage(e){
       const file=e.target.files&&e.target.files[0];
       if(!file)return;
@@ -99,7 +102,7 @@
         prev.src=img64;prev.style.display="block";
         homeBox.style.display="none";multiTop.style.display="flex";multiBottom.style.display="flex";
         const count=invoicePages.length;
-        const letter=String.fromCharCode(64+count); // 1->A, 2->B, 3->C...
+        const letter=String.fromCharCode(64+count);
         finishInvBtn.innerText=`✓ Finish & Save Invoice (${count} ${count===1?"Page":"Pages"})`;
         st.style.color="#38bdf8";st.innerText=`Page ${count} (${letter}) ready. Scan next page or tap Finish.`;
       }catch(err){
@@ -123,7 +126,7 @@
       const total=invoicePages.length,invNum=localInvCounter;
       try{
         for(let i=0;i<total;i++){
-          const letter=String.fromCharCode(65+i); // 0->A, 1->B, 2->C...
+          const letter=String.fromCharCode(65+i);
           st.style.color="#fbbf24";st.innerText=`Saving invoice${invNum}${letter} (${i+1} of ${total})...`;
           await sendToDrive({worker,type:"invoice",invoiceNum:invNum,pageLetter:letter,image:invoicePages[i]});
         }
@@ -143,7 +146,7 @@
         r.onload=(ev)=>{
           const im=new Image();
           im.onload=()=>{
-            const max=850;let w=im.width,h=im.height;
+            const max=900;let w=im.width,h=im.height;
             if(w>h&&w>max){h=Math.round(h*max/w);w=max;}else if(h>max){w=Math.round(w*max/h);h=max;}
             const c=document.createElement("canvas");c.width=w;c.height=h;
             c.getContext("2d").drawImage(im,0,0,w,h);
@@ -171,8 +174,8 @@
               const cW=Math.round(Math.min(1,(maxX+pad+1)/g)*w-left),cH=Math.round(Math.min(1,(maxY+pad+1)/g)*h-topY);
               const out=document.createElement("canvas");out.width=cW;out.height=cH;
               out.getContext("2d").drawImage(c,left,topY,cW,cH,0,0,cW,cH);
-              res(out.toDataURL("image/jpeg",.65));
-            }else{res(c.toDataURL("image/jpeg",.65));}
+              res(out.toDataURL("image/jpeg",.72));
+            }else{res(c.toDataURL("image/jpeg",.72));}
           };
           im.onerror=()=>rej(new Error("Could not decode image"));
           im.src=ev.target.result;
@@ -180,7 +183,7 @@
         r.onerror=()=>rej(new Error("Could not read file"));
         r.readAsDataURL(file);
       });
-      }
+       }
   </script>
 </body>
 </html>
