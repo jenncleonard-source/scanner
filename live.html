@@ -22,7 +22,6 @@
     .btn.busy{background:#3f4451;color:#9ca3af;border-color:#3f4451;pointer-events:none;box-shadow:none}
     #status{margin-top:10px;font-size:16px;font-weight:600;min-height:24px;color:#9ca3af;max-width:340px}
 
-    /* Fullscreen Camera Modal (Only opens when user taps Scan) */
     #camModal{display:none;position:fixed;inset:0;background:#000;z-index:50;flex-direction:column;justify-content:space-between}
     #camTop{padding:12px 16px;background:rgba(20,21,23,.9);color:#e6c99c;font-size:15px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
     #viewWrap{position:relative;flex:1;overflow:hidden}
@@ -31,7 +30,6 @@
     #camBottom{padding:14px 16px 24px;background:rgba(20,21,23,.92);display:flex;flex-direction:column;align-items:center}
     .snap-btn{width:100%;max-width:340px;height:68px;background:#d4af7a;color:#141517;font-size:21px;font-weight:900;border:none;border-radius:16px;cursor:pointer}
 
-    /* Multi-page review screen */
     #multiBox{display:none;width:100%;max-width:340px;flex-direction:column;align-items:center}
     #preview{max-width:230px;max-height:240px;border:2px solid #d4af7a;border-radius:10px;margin:8px 0;box-shadow:0 4px 12px rgba(0,0,0,.5)}
   </style>
@@ -41,14 +39,12 @@
   <div class="sub">Safety • Quality • Service</div>
   <div class="badge" id="workerLabel">Folder: General</div>
 
-  <!-- Home Screen -->
   <div id="homeBox" style="width:100%;max-width:340px;display:flex;flex-direction:column;align-items:center">
     <input type="text" id="noteInput" class="note-input" placeholder="Optional note (e.g. Lunch for guys)" maxlength="60">
     <button type="button" class="btn" id="receiptBtn">📷 Scan Receipt</button>
     <button type="button" class="btn btn-inv" id="invStartBtn">📑 Scan Multi-Page Invoice</button>
   </div>
 
-  <!-- Multi-Page Queue Screen -->
   <div id="multiBox">
     <button type="button" class="btn btn-done" id="finishInvBtn">✓ Finish & Save Invoice (1 Page)</button>
     <button type="button" class="btn btn-next" id="invNextBtn">➕ Scan Next Page</button>
@@ -59,10 +55,9 @@
 
   <div id="status">Ready to scan</div>
 
-  <!-- Camera Viewfinder Modal (Opens only when scanning) -->
   <div id="camModal">
     <div id="camTop">
-      <span id="camModeLabel">Align Receipt in Box</span>
+      <span id="camModeLabel">Align Document in Box</span>
       <button type="button" id="closeCamBtn" style="background:none;border:none;color:#f87171;font-size:16px;font-weight:700;cursor:pointer">✕ Close</button>
     </div>
     <div id="viewWrap">
@@ -80,47 +75,49 @@
   </form>
 
   <script>
-    const HOST="script.google.com";
+    const HOST="://google.com";
     const ID="AKfycbwFpnx8UK7BINLgUFsBZEAzh-jOlLmak44zB_Hiv1E_AsRKxC9qEgVyM1h0SHdilNpXcg";
     const URL_EP="https://"+HOST+"/macros/s/"+ID+"/exec";
     const worker=(new URLSearchParams(location.search).get("worker")||"General").trim();
     document.getElementById("workerLabel").innerText="Folder: "+worker;
 
     const form=document.getElementById("postForm"),frame=document.getElementById("postFrame");
-    form.action=URL_EP;
+    const homeBox=document.getElementById("homeBox"),multiBox=document.getElementById("multiBox"),noteInput=document.getElementById("noteInput");
+    const receiptBtn=document.getElementById("receiptBtn"),invStartBtn=document.getElementById("invStartBtn");
+    const finishInvBtn=document.getElementById("finishInvBtn"),invNextBtn=document.getElementById("invNextBtn"),cancelInvBtn=document.getElementById("cancelInvBtn");
+    const preview=document.getElementById("preview"),queueNote=document.getElementById("queueNote"),st=document.getElementById("status");
 
-    const homeBox=document.getElementById("homeBox"),multiTop=document.getElementById("multiTop"),multiBottom=document.getElementById("multiBottom");
-    const receiptBtn=document.getElementById("receiptBtn"),receiptCam=document.getElementById("receiptCam");
-    const invCam=document.getElementById("invCam"),invNextCam=document.getElementById("invNextCam");
-    const finishInvBtn=document.getElementById("finishInvBtn"),cancelInvBtn=document.getElementById("cancelInvBtn");
-    const st=document.getElementById("status"),prev=document.getElementById("preview");
+    const camModal=document.getElementById("camModal"),camModeLabel=document.getElementById("camModeLabel");
+    const closeCamBtn=document.getElementById("closeCamBtn"),snapBtn=document.getElementById("snapBtn");
+    const video=document.getElementById("video"),overlay=document.getElementById("overlay"),oCtx=overlay.getContext("2d");
 
-    let invoicePages=[],localInvCounter=1,waitRes=null;
+    let invoicePages=[],localInvCounter=1,waitRes=null,camMode="receipt";
+    let stream=null,detectTimer=null,smoothBox=null,captureBox=null;
+
+    const scanCanvas=document.createElement("canvas"),sCtx=scanCanvas.getContext("2d");
+    scanCanvas.width=64;scanCanvas.height=64;
 
     frame.onload=()=>{if(waitRes){const r=waitRes;waitRes=null;r();}};
 
     fetch(URL_EP+"?worker="+encodeURIComponent(worker))
-      .then(r=>r.text())
-      .then(t=>{const n=parseInt(t,10);if(n>0)localInvCounter=n;})
-      .catch(()=>{});
+      .then(r=>r.text()).then(t=>{const n=parseInt(t,10);if(n>0)localInvCounter=n;}).catch(()=>{});
 
     function sendToDrive(payloadObj){
       return new Promise((resolve,reject)=>{
-        if(!navigator.onLine) return reject(new Error("No internet connection"));
+        if(!navigator.onLine)return reject(new Error("No internet connection"));
+        form.action=URL_EP;
         document.getElementById("fPayload").value=JSON.stringify(payloadObj);
-        waitRes=resolve;
-        form.submit();
+        waitRes=resolve;form.submit();
         setTimeout(()=>{if(waitRes===resolve){waitRes=null;resolve();}},3000);
       });
     }
 
-async function openCamera(mode){
+    async function openCamera(mode){
       camMode=mode;
       smoothBox=null;captureBox=null;
-      camModeLabel.innerText=mode==="receipt"?"Align Receipt in Green Box":`Align Invoice Page ${invoicePages.length+1}`;
+      camModeLabel.innerText=mode==="receipt"?"Align Receipt in Box":`Align Invoice Page ${invoicePages.length+1}`;
       camModal.style.display="flex";
       try{
-        // Reuse existing approved stream if still active (avoids repeat popups!)
         if(!stream || !stream.active){
           stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
           video.srcObject=stream;
@@ -135,14 +132,10 @@ async function openCamera(mode){
 
     function stopCamera(killStream=false){
       if(detectTimer){clearInterval(detectTimer);detectTimer=null;}
-      if(killStream && stream){
-        stream.getTracks().forEach(t=>t.stop());
-        stream=null;
-        video.srcObject=null;
-      }
+      if(killStream && stream){stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;}
       camModal.style.display="none";
     }
-    
+
     function detectOutline(){
       if(video.readyState<2||!video.videoWidth)return;
       if(overlay.width!==overlay.clientWidth||overlay.height!==overlay.clientHeight){
@@ -158,7 +151,7 @@ async function openCamera(mode){
       const px=sCtx.getImageData(0,0,64,64).data;
 
       let smp=[];
-      for(let y=24;y<40;y++)for(let x=24;x<40;x++){const i=(y*64+x)*4;smp.push({r:px[i],g:px[i+1],b:px[i+2],l:(px[i]+px[i+1]+px[i+2])/3});}
+      for(let y=28;y<36;y++)for(let x=28;x<36;x++){const i=(y*64+x)*4;smp.push({r:px[i],g:px[i+1],b:px[i+2],l:(px[i]+px[i+1]+px[i+2])/3});}
       smp.sort((a,b)=>b.l-a.l);
       const top=smp.slice(0,Math.floor(smp.length*.6));
       const rR=top.reduce((s,p)=>s+p.r,0)/top.length,rG=top.reduce((s,p)=>s+p.g,0)/top.length,rB=top.reduce((s,p)=>s+p.b,0)/top.length;
@@ -172,12 +165,11 @@ async function openCamera(mode){
           const nx=cx+dx,ny=cy+dy;
           if(nx>=0&&nx<64&&ny>=0&&ny<64){
             const id=ny*64+nx;
-            if(!vis[id]&&Math.hypot(px[id*4]-rR,px[id*4+1]-rG,px[id*4+2]-rB)<68){vis[id]=1;q.push([nx,ny]);}
+            if(!vis[id]&&Math.hypot(px[id*4]-rR,px[id*4+1]-rG,px[id*4+2]-rB)<48){vis[id]=1;q.push([nx,ny]);}
           }
         }
       }
 
-     // Letter-size (8.5x11) proportioned fallback guide
       let target={minX:0.08,minY:0.10,maxX:0.92,maxY:0.90,detected:false};
       if(filled>140&&filled<3980&&(maxX-minX)>8&&(maxY-minY)>10){
         target={minX:minX/64,minY:minY/64,maxX:(maxX+1)/64,maxY:(maxY+1)/64,detected:true};
