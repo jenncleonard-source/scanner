@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>Donahoe Construction Scanner</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#141517;color:#f8fafc;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px;text-align:center}
+    h1{font-size:24px;font-weight:900;letter-spacing:.4px;color:#ffffff;margin-bottom:2px}
+    .sub{font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#f59e0b;margin-bottom:10px}
+    .badge{background:#1f2228;color:#fbbf24;font-size:15px;font-weight:700;padding:5px 16px;border-radius:20px;margin-bottom:16px;border:1px solid #3f4451}
+    .note-input{width:100%;max-width:340px;padding:14px 16px;font-size:16px;border-radius:12px;border:1px solid #3f4451;background:#1f2228;color:#fff;margin-bottom:14px;outline:none}
+    .note-input::placeholder{color:#9ca3af}
+    .note-input:focus{border-color:#f59e0b}
+    .btn{display:flex;align-items:center;justify-content:center;width:100%;max-width:340px;height:90px;background:#f59e0b;color:#141517;font-size:22px;font-weight:900;border-radius:16px;cursor:pointer;box-shadow:0 8px 20px rgba(245,158,11,.28);user-select:none;-webkit-tap-highlight-color:transparent;margin-bottom:14px;border:none}
+    .btn-inv{background:#262930;color:#f59e0b;border:2px solid #f59e0b;box-shadow:none}
+    .btn-done{background:#16a34a;color:#fff;height:68px;font-size:20px;margin-bottom:12px;box-shadow:0 8px 20px rgba(22,163,74,.3)}
+    .btn-next{background:#262930;color:#f59e0b;border:2px solid #f59e0b;height:74px;font-size:21px;margin-bottom:14px;box-shadow:none}
+    .btn-cancel{background:transparent;color:#9ca3af;height:40px;font-size:15px;font-weight:600;box-shadow:none;margin-top:10px;margin-bottom:0;text-decoration:underline}
+    .btn.busy{background:#3f4451;color:#9ca3af;border-color:#3f4451;pointer-events:none;box-shadow:none}
+    input[type="file"]{display:none}
+    #status{margin-top:12px;font-size:17px;font-weight:600;min-height:26px;color:#9ca3af;max-width:340px}
+    #preview{display:none;margin:0 auto;max-width:240px;max-height:260px;border:2px solid #f59e0b;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+    #multiTop,#multiBottom{display:none;width:100%;max-width:340px;flex-direction:column;align-items:center}
+  </style>
+</head>
+<body>
+  <h1>Donahoe Construction, LLC</h1>
+  <div class="sub">Safety • Quality • Service</div>
+  <div class="badge" id="workerLabel">Folder: General</div>
+
+  <input type="text" id="noteInput" class="note-input" placeholder="Optional note (e.g. Lunch for guys)" maxlength="60">
+
+  <div id="homeBox" style="width:100%;max-width:340px">
+    <label class="btn" id="receiptBtn">📷 Scan Receipt<input type="file" id="receiptCam" accept="image/*" capture="environment"></label>
+    <label class="btn btn-inv" id="invStartBtn">📑 Scan Multi-Page Invoice<input type="file" id="invCam" accept="image/*" capture="environment"></label>
+  </div>
+
+  <div id="multiTop">
+    <button type="button" class="btn btn-done" id="finishInvBtn">✓ Finish & Save Invoice (1 Page)</button>
+    <label class="btn btn-next" id="invNextBtn">➕ Scan Next Page<input type="file" id="invNextCam" accept="image/*" capture="environment"></label>
+  </div>
+
+  <img id="preview" alt="Preview">
+  <div id="status">Ready to scan</div>
+
+  <div id="multiBottom">
+    <button type="button" class="btn btn-cancel" id="cancelInvBtn">✕ Cancel Invoice</button>
+  </div>
+
+  <iframe name="postFrame" id="postFrame" style="display:none"></iframe>
+  <form id="postForm" method="POST" enctype="text/plain" target="postFrame" style="display:none">
+    <input type="hidden" name="payload" id="fPayload">
+  </form>
+
+  <script>
+    const HOST="://google.com";
+    const ID="AKfycbwFpnx8UK7BINLgUFsBZEAzh-jOlLmak44zB_Hiv1E_AsRKxC9qEgVyM1h0SHdilNpXcg";
+    const URL_EP="https://"+HOST+"/macros/s/"+ID+"/exec";
+    const worker=(new URLSearchParams(location.search).get("worker")||"General").trim();
+    document.getElementById("workerLabel").innerText="Folder: "+worker;
+
+    const form=document.getElementById("postForm"),frame=document.getElementById("postFrame");
+    form.action=URL_EP;
+
+    const noteInput=document.getElementById("noteInput");
+    const homeBox=document.getElementById("homeBox"),multiTop=document.getElementById("multiTop"),multiBottom=document.getElementById("multiBottom");
+    const receiptBtn=document.getElementById("receiptBtn"),receiptCam=document.getElementById("receiptCam");
+    const invCam=document.getElementById("invCam"),invNextCam=document.getElementById("invNextCam");
+    const finishInvBtn=document.getElementById("finishInvBtn"),cancelInvBtn=document.getElementById("cancelInvBtn");
+    const st=document.getElementById("status"),prev=document.getElementById("preview");
+
+    let invoicePages=[],localInvCounter=1,waitRes=null;
+
+    frame.onload=()=>{if(waitRes){const r=waitRes;waitRes=null;r();}};
+
+    fetch(URL_EP+"?worker="+encodeURIComponent(worker))
+      .then(r=>r.text())
+      .then(t=>{const n=parseInt(t,10);if(n>0)localInvCounter=n;})
+      .catch(()=>{});
+
+    function sendToDrive(payloadObj){
+      return new Promise((resolve,reject)=>{
+        if(!navigator.onLine) return reject(new Error("No internet connection"));
+        document.getElementById("fPayload").value=JSON.stringify(payloadObj);
+        waitRes=resolve;
+        form.submit();
+        setTimeout(()=>{if(waitRes===resolve){waitRes=null;resolve();}},3000);
+      });
+    }
+
+    receiptCam.onchange=async(e)=>{
+      const file=e.target.files&&e.target.files[0];
+      if(!file)return;
+      homeBox.style.pointerEvents="none";receiptBtn.classList.add("busy");
+      prev.style.display="none";st.style.color="#f59e0b";st.innerText="Cropping & saving receipt...";
+      try{
+        const img64=await cropDocument(file);
+        prev.src=img64;prev.style.display="block";
+        const note=noteInput.value.trim();
+        await sendToDrive({worker,type:"receipt",note,image:img64});
+        noteInput.value="";
+        st.style.color="#4ade80";st.innerText="✓ Receipt saved! Ready for next receipt.";
+      }catch(err){
+        st.style.color="#f87171";st.innerText="Error: "+(err.message||err);
+      }finally{
+        homeBox.style.pointerEvents="auto";receiptBtn.classList.remove("busy");receiptCam.value="";
+      }
+    };
+
+    async function handleInvoicePage(e){
+      const file=e.target.files&&e.target.files[0];
+      if(!file)return;
+      st.style.color="#f59e0b";st.innerText="Processing page "+(invoicePages.length+1)+"...";
+      try{
+        const img64=await cropDocument(file);
+        invoicePages.push(img64);
+        prev.src=img64;prev.style.display="block";
+        homeBox.style.display="none";multiTop.style.display="flex";multiBottom.style.display="flex";
+        const count=invoicePages.length;
+        const letter=String.fromCharCode(64+count);
+        finishInvBtn.innerText=`✓ Finish & Save Invoice (${count} ${count===1?"Page":"Pages"})`;
+        st.style.color="#fbbf24";st.innerText=`Page ${count} (${letter}) ready. Scan next page or tap Finish.`;
+      }catch(err){
+        st.style.color="#f87171";st.innerText="Error: "+(err.message||err);
+      }finally{
+        invCam.value="";invNextCam.value="";
+      }
+    }
+    invCam.onchange=handleInvoicePage;
+    invNextCam.onchange=handleInvoicePage;
+
+    cancelInvBtn.onclick=()=>{
+      invoicePages=[];prev.style.display="none";
+      multiTop.style.display="none";multiBottom.style.display="none";homeBox.style.display="block";
+      st.style.color="#9ca3af";st.innerText="Invoice canceled. Ready to scan.";
+    };
+
+    finishInvBtn.onclick=async()=>{
+      if(!invoicePages.length)return;
+      multiTop.style.pointerEvents="none";multiBottom.style.pointerEvents="none";finishInvBtn.classList.add("busy");
+      const total=invoicePages.length,invNum=localInvCounter,note=noteInput.value.trim();
+      try{
+        for(let i=0;i<total;i++){
+          const letter=String.fromCharCode(65+i);
+          st.style.color="#f59e0b";st.innerText=`Saving invoice${invNum}${letter} (${i+1} of ${total})...`;
+          await sendToDrive({worker,type:"invoice",invoiceNum:invNum,pageLetter:letter,note,image:invoicePages[i]});
+        }
+        localInvCounter++;noteInput.value="";
+        invoicePages=[];multiTop.style.display="none";multiBottom.style.display="none";homeBox.style.display="block";
+        st.style.color="#4ade80";st.innerText=`✓ Saved invoice${invNum} (${total} ${total===1?"page":"pages"})!`;
+      }catch(err){
+        st.style.color="#f87171";st.innerText="Error: "+(err.message||err);
+      }finally{
+        multiTop.style.pointerEvents="auto";multiBottom.style.pointerEvents="auto";finishInvBtn.classList.remove("busy");
+      }
+    };
+
+    function cropDocument(file){
+      return new Promise((res,rej)=>{
+        const r=new FileReader();
+        r.onload=(ev)=>{
+          const im=new Image();
+          im.onload=()=>{
+            const max=900;let w=im.width,h=im.height;
+            if(w>h&&w>max){h=Math.round(h*max/w);w=max;}else if(h>max){w=Math.round(w*max/h);h=max;}
+            const c=document.createElement("canvas");c.width=w;c.height=h;
+            c.getContext("2d").drawImage(im,0,0,w,h);
+            const g=100,sm=document.createElement("canvas");sm.width=g;sm.height=g;
+            sm.getContext("2d").drawImage(c,0,0,g,g);
+            const px=sm.getContext("2d").getImageData(0,0,g,g).data;
+            let sR=0,sG=0,sB=0,cnt=0;
+            for(let y=40;y<60;y++)for(let x=40;x<60;x++){const i=(y*g+x)*4;sR+=px[i];sG+=px[i+1];sB+=px[i+2];cnt++;}
+            const rR=sR/cnt,rG=sG/cnt,rB=sB/cnt;
+         const vis=new Uint8Array(g*g),q=[[50,50]];vis[50*g+50]=1;
+            let minX=50,maxX=50,minY=50,maxY=50,filled=0;
+            while(q.length){
+              const[cx,cy]=q.shift();filled++;
+              if(cx<minX)minX=cx;if(cx>maxX)maxX=cx;if(cy<minY)minY=cy;if(cy>maxY)maxY=cy;
+              for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+                const nx=cx+dx,ny=cy+dy;
+                if(nx>=0&&nx<g&&ny>=0&&ny<g){
+                  const id=ny*g+nx;
+                  if(!vis[id]&&Math.hypot(px[id*4]-rR,px[id*4+1]-rG,px[id*4+2]-rB)<68){vis[id]=1;q.push([nx,ny]);}
+                }
+              }
+            }
+            if(filled>600&&filled<9200&&(maxX-minX)>20&&(maxY-minY)>20){
+              const pad=2,left=Math.max(0,(minX-pad)/g)*w,topY=Math.max(0,(minY-pad)/g)*h;
+              const cW=Math.round(Math.min(1,(maxX+pad+1)/g)*w-left),cH=Math.round(Math.min(1,(maxY+pad+1)/g)*h-topY);
+              const out=document.createElement("canvas");out.width=cW;out.height=cH;
+              out.getContext("2d").drawImage(c,left,topY,cW,cH,0,0,cW,cH);
+              res(out.toDataURL("image/jpeg",.72));
+            }else{res(c.toDataURL("image/jpeg",.72));}
+          };
+          im.onerror=()=>rej(new Error("Could not decode image"));
+          im.src=ev.target.result;
+        };
+        r.onerror=()=>rej(new Error("Could not read file"));
+        r.readAsDataURL(file);
+      });
+    }
+  </script>
+</body>
+</html>   
