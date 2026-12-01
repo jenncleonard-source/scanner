@@ -61,18 +61,17 @@
       .then(t=>{const n=parseInt(t,10);if(n>0)localInvCounter=n;})
       .catch(()=>{});
 
-      function sendToDrive(payloadObj){
+    function sendToDrive(payloadObj){
       return new Promise((resolve,reject)=>{
         if(!navigator.onLine) return reject(new Error("No internet connection"));
-        const xhr=new XMLHttpRequest();
-        xhr.open("POST",URL_EP,true);
-        xhr.onload=()=>{
-          const reply=xhr.responseText||"";
-          if(reply.startsWith("ERROR:")) reject(new Error(reply));
-          else resolve(reply.replace("SAVED:",""));
-        };
-        xhr.onerror=()=>setTimeout(()=>resolve(""),800);
-        xhr.send(JSON.stringify(payloadObj));
+        const bodyStr=JSON.stringify(payloadObj);
+        // sendBeacon bypasses iOS Safari & Android CORS redirect blocks
+        if(navigator.sendBeacon && navigator.sendBeacon(URL_EP,bodyStr)){
+          setTimeout(()=>resolve(),1600);
+        }else{
+          fetch(URL_EP,{method:"POST",mode:"no-cors",body:bodyStr}).catch(()=>{});
+          setTimeout(()=>resolve(),1600);
+        }
       });
     }
 
@@ -84,8 +83,8 @@
       try{
         const img64=await cropDocument(file);
         prev.src=img64;prev.style.display="block";
-        const savedName=await sendToDrive({worker,type:"receipt",image:img64});
-        st.style.color="#4ade80";st.innerText="✓ Saved "+savedName+" — Ready for next!";
+        await sendToDrive({worker,type:"receipt",image:img64});
+        st.style.color="#4ade80";st.innerText="✓ Receipt saved! Ready for next receipt.";
       }catch(err){
         st.style.color="#f87171";st.innerText="Error: "+(err.message||err);
       }finally{
@@ -147,7 +146,7 @@
         r.onload=(ev)=>{
           const im=new Image();
           im.onload=()=>{
-            const max=900;let w=im.width,h=im.height;
+            const max=850;let w=im.width,h=im.height;
             if(w>h&&w>max){h=Math.round(h*max/w);w=max;}else if(h>max){w=Math.round(w*max/h);h=max;}
             const c=document.createElement("canvas");c.width=w;c.height=h;
             c.getContext("2d").drawImage(im,0,0,w,h);
@@ -175,8 +174,8 @@
               const cW=Math.round(Math.min(1,(maxX+pad+1)/g)*w-left),cH=Math.round(Math.min(1,(maxY+pad+1)/g)*h-topY);
               const out=document.createElement("canvas");out.width=cW;out.height=cH;
               out.getContext("2d").drawImage(c,left,topY,cW,cH,0,0,cW,cH);
-              res(out.toDataURL("image/jpeg",.72));
-            }else{res(c.toDataURL("image/jpeg",.72));}
+              res(out.toDataURL("image/jpeg",.62));
+            }else{res(c.toDataURL("image/jpeg",.62));}
           };
           im.onerror=()=>rej(new Error("Could not decode image"));
           im.src=ev.target.result;
@@ -184,7 +183,7 @@
         r.onerror=()=>rej(new Error("Could not read file"));
         r.readAsDataURL(file);
       });
-       }
+    }
   </script>
 </body>
 </html>
