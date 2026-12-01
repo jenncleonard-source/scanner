@@ -42,11 +42,19 @@
     <button type="button" class="btn btn-cancel" id="cancelInvBtn">✕ Cancel Invoice</button>
   </div>
 
+  <iframe name="postFrame" id="postFrame" style="display:none"></iframe>
+  <form id="postForm" method="POST" enctype="text/plain" target="postFrame" style="display:none">
+    <input type="hidden" name="payload" id="fPayload">
+  </form>
+
   <script>
     const ID="AKfycbwFpnx8UK7BINLgUFsBZEAzh-jOlLmak44zB_Hiv1E_AsRKxC9qEgVyM1h0SHdilNpXcg";
     const URL_EP="https://google.com"+ID+"/exec";
     const worker=(new URLSearchParams(location.search).get("worker")||"General").trim();
     document.getElementById("workerLabel").innerText="Folder: "+worker;
+
+    const form=document.getElementById("postForm"),frame=document.getElementById("postFrame");
+    form.action=URL_EP;
 
     const homeBox=document.getElementById("homeBox"),multiTop=document.getElementById("multiTop"),multiBottom=document.getElementById("multiBottom");
     const receiptBtn=document.getElementById("receiptBtn"),receiptCam=document.getElementById("receiptCam");
@@ -54,25 +62,23 @@
     const finishInvBtn=document.getElementById("finishInvBtn"),cancelInvBtn=document.getElementById("cancelInvBtn");
     const st=document.getElementById("status"),prev=document.getElementById("preview");
 
-    let invoicePages=[],localInvCounter=1;
+    let invoicePages=[],localInvCounter=1,waitRes=null;
+
+    frame.onload=()=>{if(waitRes){const r=waitRes;waitRes=null;r();}};
 
     fetch(URL_EP+"?worker="+encodeURIComponent(worker))
       .then(r=>r.text())
       .then(t=>{const n=parseInt(t,10);if(n>0)localInvCounter=n;})
       .catch(()=>{});
 
-    async function sendToDrive(payloadObj){
-      if(!navigator.onLine) throw new Error("No internet connection");
-      const bodyStr=JSON.stringify(payloadObj);
-      try{
-        await fetch(URL_EP,{
-          method:"POST",
-          mode:"no-cors",
-          headers:{"Content-Type":"text/plain;charset=utf-8"},
-          body:bodyStr
-        });
-      }catch(e){}
-      await new Promise(r=>setTimeout(r,1500));
+    function sendToDrive(payloadObj){
+      return new Promise((resolve,reject)=>{
+        if(!navigator.onLine) return reject(new Error("No internet connection"));
+        document.getElementById("fPayload").value=JSON.stringify(payloadObj);
+        waitRes=resolve;
+        form.submit();
+        setTimeout(()=>{if(waitRes===resolve){waitRes=null;resolve();}},3000);
+      });
     }
 
     receiptCam.onchange=async(e)=>{
@@ -146,7 +152,7 @@
         r.onload=(ev)=>{
           const im=new Image();
           im.onload=()=>{
-            const max=850;let w=im.width,h=im.height;
+            const max=900;let w=im.width,h=im.height;
             if(w>h&&w>max){h=Math.round(h*max/w);w=max;}else if(h>max){w=Math.round(w*max/h);h=max;}
             const c=document.createElement("canvas");c.width=w;c.height=h;
             c.getContext("2d").drawImage(im,0,0,w,h);
@@ -174,8 +180,8 @@
               const cW=Math.round(Math.min(1,(maxX+pad+1)/g)*w-left),cH=Math.round(Math.min(1,(maxY+pad+1)/g)*h-topY);
               const out=document.createElement("canvas");out.width=cW;out.height=cH;
               out.getContext("2d").drawImage(c,left,topY,cW,cH,0,0,cW,cH);
-              res(out.toDataURL("image/jpeg",.62));
-            }else{res(c.toDataURL("image/jpeg",.62));}
+              res(out.toDataURL("image/jpeg",.72));
+            }else{res(c.toDataURL("image/jpeg",.72));}
           };
           im.onerror=()=>rej(new Error("Could not decode image"));
           im.src=ev.target.result;
