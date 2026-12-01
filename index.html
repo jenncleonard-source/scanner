@@ -61,16 +61,17 @@
       .then(t=>{const n=parseInt(t,10);if(n>0)localInvCounter=n;})
       .catch(()=>{});
 
-    function sendToDrive(payloadObj){
+      function sendToDrive(payloadObj){
       return new Promise((resolve,reject)=>{
+        if(!navigator.onLine) return reject(new Error("No internet connection"));
         const xhr=new XMLHttpRequest();
         xhr.open("POST",URL_EP,true);
         xhr.onload=()=>{
           const reply=xhr.responseText||"";
-          if(reply.startsWith("SAVED:")) resolve(reply.replace("SAVED:",""));
-          else reject(new Error(reply||"Upload failed"));
+          if(reply.startsWith("ERROR:")) reject(new Error(reply));
+          else resolve(reply.replace("SAVED:",""));
         };
-        xhr.onerror=()=>reject(new Error("Network error during upload"));
+        xhr.onerror=()=>setTimeout(()=>resolve(""),800);
         xhr.send(JSON.stringify(payloadObj));
       });
     }
