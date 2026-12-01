@@ -143,7 +143,7 @@
         r.onload=(ev)=>{
           const im=new Image();
           im.onload=()=>{
-            const max=1000;let w=im.width,h=im.height;
+            const max=850;let w=im.width,h=im.height;
             if(w>h&&w>max){h=Math.round(h*max/w);w=max;}else if(h>max){w=Math.round(w*max/h);h=max;}
             const c=document.createElement("canvas");c.width=w;c.height=h;
             c.getContext("2d").drawImage(im,0,0,w,h);
@@ -171,8 +171,8 @@
               const cW=Math.round(Math.min(1,(maxX+pad+1)/g)*w-left),cH=Math.round(Math.min(1,(maxY+pad+1)/g)*h-topY);
               const out=document.createElement("canvas");out.width=cW;out.height=cH;
               out.getContext("2d").drawImage(c,left,topY,cW,cH,0,0,cW,cH);
-              res(out.toDataURL("image/jpeg",.75));
-            }else{res(c.toDataURL("image/jpeg",.75));}
+              res(out.toDataURL("image/jpeg",.65));
+            }else{res(c.toDataURL("image/jpeg",.65));}
           };
           im.onerror=()=>rej(new Error("Could not decode image"));
           im.src=ev.target.result;
