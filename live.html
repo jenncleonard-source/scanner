@@ -74,15 +74,14 @@
     <input type="hidden" name="payload" id="fPayload">
   </form>
 
-  const HOST="script.google.com";
+  <script>
+    const HOST="://google.com";
     const ID="AKfycbwFpnx8UK7BINLgUFsBZEAzh-jOlLmak44zB_Hiv1E_AsRKxC9qEgVyM1h0SHdilNpXcg";
     const URL_EP="https://"+HOST+"/macros/s/"+ID+"/exec";
     const worker=(new URLSearchParams(location.search).get("worker")||"General").trim();
     document.getElementById("workerLabel").innerText="Folder: "+worker;
-  
-    const form=document.getElementById("postForm"),frame=document.getElementById("postFrame");
-    form.action=URL_EP;
 
+    const form=document.getElementById("postForm"),frame=document.getElementById("postFrame");
     const homeBox=document.getElementById("homeBox"),multiBox=document.getElementById("multiBox"),noteInput=document.getElementById("noteInput");
     const receiptBtn=document.getElementById("receiptBtn"),invStartBtn=document.getElementById("invStartBtn");
     const finishInvBtn=document.getElementById("finishInvBtn"),invNextBtn=document.getElementById("invNextBtn"),cancelInvBtn=document.getElementById("cancelInvBtn");
@@ -172,6 +171,7 @@
       }
 
       let target={minX:0.08,minY:0.10,maxX:0.92,maxY:0.90,detected:false};
+       let target={minX:0.08,minY:0.10,maxX:0.92,maxY:0.90,detected:false};
       if(filled>140&&filled<3980&&(maxX-minX)>8&&(maxY-minY)>10){
         target={minX:minX/64,minY:minY/64,maxX:(maxX+1)/64,maxY:(maxY+1)/64,detected:true};
       }
