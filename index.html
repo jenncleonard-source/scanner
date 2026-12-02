@@ -16,47 +16,56 @@
       padding:calc(30px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
       text-align:center
     }
-    h1{font-size:24px;font-weight:900;letter-spacing:.4px;color:#fff;margin-bottom:4px;flex:0 0 auto}
-    .sub{font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#d4af7a;margin-bottom:22px;flex:0 0 auto}
-    .badge{background:#1f2228;color:#e6c99c;font-size:15px;font-weight:700;padding:6px 18px;border-radius:20px;margin-bottom:18px;border:1px solid #4a4133;flex:0 0 auto}
-    .note-input{width:100%;max-width:360px;padding:14px 16px;font-size:16px;border-radius:12px;border:1px solid #3f4451;background:#1f2228;color:#fff;margin-bottom:14px;outline:none}
+    h1{font-size:26px;font-weight:900;letter-spacing:.4px;color:#fff;margin-bottom:5px;flex:0 0 auto}
+    .sub{font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#d4af7a;margin-bottom:22px;flex:0 0 auto}
+    .badge{background:#1f2228;color:#e6c99c;font-size:16px;font-weight:700;padding:7px 18px;border-radius:20px;margin-bottom:18px;border:1px solid #4a4133;flex:0 0 auto}
+    .note-input{width:100%;max-width:360px;padding:15px 16px;font-size:17px;border-radius:12px;border:1px solid #3f4451;background:#1f2228;color:#fff;margin-bottom:14px;outline:none}
     .note-input::placeholder{color:#9ca3af}
     .note-input:focus{border-color:#d4af7a}
     .screen{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center}
     #mainScreen{padding-top:8px;padding-bottom:16px;flex:0 0 auto}
     #scannerScreen{flex:1 1 0;min-height:0;overflow:hidden;padding-top:8px;padding-bottom:8px}
     .hidden{display:none!important}
-    .btn{display:flex;align-items:center;justify-content:center;width:100%;max-width:360px;min-height:76px;background:#d4af7a;color:#141517;font-size:20px;font-weight:900;border-radius:14px;cursor:pointer;box-shadow:0 6px 16px rgba(212,175,122,.25);user-select:none;-webkit-tap-highlight-color:transparent;border:none;padding:0 14px;margin-bottom:12px;flex:0 0 auto}
+    .btn{display:flex;align-items:center;justify-content:center;width:100%;max-width:360px;min-height:80px;background:#d4af7a;color:#141517;font-size:22px;font-weight:900;border-radius:14px;cursor:pointer;box-shadow:0 6px 16px rgba(212,175,122,.25);user-select:none;-webkit-tap-highlight-color:transparent;border:none;padding:0 14px;margin-bottom:12px;flex:0 0 auto}
     .btn-inv{background:#262930;color:#d4af7a;border:2px solid #d4af7a;box-shadow:none}
-    .btn-done{background:#16a34a;color:#fff;min-height:62px;font-size:18px;box-shadow:0 6px 16px rgba(22,163,74,.3)}
-    .btn-cancel{background:transparent;color:#9ca3af;min-height:40px;font-size:15px;font-weight:600;box-shadow:none;margin-top:2px;text-decoration:underline}
+    .btn-done{background:#16a34a;color:#fff;min-height:66px;font-size:20px;box-shadow:0 6px 16px rgba(22,163,74,.3)}
+    .btn-cancel{background:transparent;color:#9ca3af;min-height:44px;font-size:17px;font-weight:600;box-shadow:none;margin-top:2px;text-decoration:underline}
     .btn.busy{background:#3f4451;color:#9ca3af;border-color:#3f4451;pointer-events:none;box-shadow:none}
     .cam-wrap{
-      position:relative;width:100%;flex:0 1 auto;min-height:120px;
-      aspect-ratio:4/3;max-height:42dvh;
-      background:#000;border-radius:16px;overflow:hidden;
-      border:2px solid #3f4451;margin-bottom:10px;
+      position:relative;
+      width:100%;
+      aspect-ratio:3/4;
+      max-height:48dvh;
+      min-height:120px;
+      flex:0 1 auto;
+      background:#000;
+      border-radius:16px;
+      overflow:hidden;
+      border:2px solid #3f4451;
+      margin-bottom:10px;
       box-shadow:0 8px 24px rgba(0,0,0,.5)
     }
     video,canvas,#capturePreview{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
     #capturePreview{z-index:2;background:#000}
-    .hint-pill{position:absolute;z-index:3;top:10px;left:50%;transform:translateX(-50%);background:rgba(20,21,23,.82);color:#e6c99c;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;border:1px solid rgba(212,175,122,.4);pointer-events:none;white-space:nowrap}
+    .hint-pill{position:absolute;z-index:3;top:10px;left:50%;transform:translateX(-50%);background:rgba(20,21,23,.82);color:#e6c99c;font-size:14px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,122,.4);pointer-events:none;white-space:nowrap}
     #receiptControls,#invoiceControls{flex:0 0 auto}
-    #status{margin-top:4px;font-size:16px;font-weight:600;min-height:24px;color:#9ca3af;max-width:360px;flex:0 0 auto}
+    #status{margin-top:4px;font-size:17px;font-weight:600;min-height:25px;color:#9ca3af;max-width:360px;flex:0 0 auto}
     @media(max-height:700px){
       body{padding-top:calc(22px + env(safe-area-inset-top))}
-      h1{font-size:21px}
-      .sub{margin-bottom:10px}
-      .badge{margin-bottom:10px}
-      .btn{min-height:58px;margin-bottom:8px}
-      .btn-done{min-height:50px}
-      .cam-wrap{max-height:38dvh;min-height:100px;margin-bottom:6px}
-      #status{margin-top:2px;min-height:20px;font-size:14px}
+      h1{font-size:23px}
+      .sub{font-size:12px;margin-bottom:10px}
+      .badge{font-size:15px;margin-bottom:10px}
+      .btn{min-height:62px;font-size:20px;margin-bottom:8px}
+      .btn-done{min-height:54px}
+      .btn-cancel{min-height:40px;font-size:16px}
+      .cam-wrap{max-height:42dvh;min-height:100px;margin-bottom:6px}
+      .hint-pill{font-size:13px}
+      #status{margin-top:2px;min-height:21px;font-size:15px}
     }
   </style>
 </head>
 <body>
-  <h1>Donahoe Construction, LLC</h1>
+  <h1>Donahoe Construction</h1>
   <div class="sub">Safety • Quality • Service</div>
   <div class="badge" id="workerLabel">Folder: General</div>
 
@@ -283,7 +292,7 @@
     }
 
     function getCoverCrop(vw, vh) {
-      const viewAspect = (overlay.clientWidth || 4) / (overlay.clientHeight || 3);
+      const viewAspect = (overlay.clientWidth || 3) / (overlay.clientHeight || 4);
       const vidAspect = vw / vh;
       let sx = 0, sy = 0, sw = vw, sh = vh;
 
@@ -443,6 +452,7 @@
         oCtx.moveTo(cx, cy - 18);
         oCtx.lineTo(cx, cy + 18);
         oCtx.stroke();
+
         camHint.innerText = mode === "receipt"
           ? "Center receipt inside frame"
           : "Center invoice page inside frame";
