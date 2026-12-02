@@ -29,20 +29,10 @@
     .btn{display:flex;align-items:center;justify-content:center;width:100%;max-width:360px;min-height:80px;background:#d4af7a;color:#141517;font-size:22px;font-weight:900;border-radius:14px;cursor:pointer;box-shadow:0 6px 16px rgba(212,175,122,.25);user-select:none;-webkit-tap-highlight-color:transparent;border:none;padding:0 14px;margin-bottom:12px;flex:0 0 auto}
     .btn-inv{background:#262930;color:#d4af7a;border:2px solid #d4af7a;box-shadow:none}
     .btn-done{background:#16a34a;color:#fff;min-height:66px;font-size:20px;box-shadow:0 6px 16px rgba(22,163,74,.3)}
-    .btn-page-add{
-      background:#d4af7a;
-      color:#141517;
-      border:2px solid #d4af7a;
-      box-shadow:0 6px 16px rgba(212,175,122,.25)
-    }
-    .btn-finish-outline{
-      background:transparent;
-      color:#16a34a;
-      border:2px solid #16a34a;
-      box-shadow:none
-    }
+    .btn-page-add{background:#d4af7a;color:#141517;border:2px solid #d4af7a;box-shadow:0 6px 16px rgba(212,175,122,.25)}
+    .btn-finish-outline{background:transparent;color:#16a34a;border:2px solid #16a34a;box-shadow:none}
     .btn-cancel{background:transparent;color:#9ca3af;min-height:44px;font-size:17px;font-weight:600;box-shadow:none;margin-top:2px;text-decoration:underline}
-    .btn.busy{background:#3f4451;color:#9ca3af;border-color:#3f4451;pointer-events:none;box-shadow:none}
+    .btn.busy{background:#3f4451!important;color:#9ca3af!important;border-color:#3f4451!important;pointer-events:none;box-shadow:none!important}
     .cam-wrap{
       position:relative;
       width:min(100%,43dvh);
@@ -115,7 +105,7 @@
     </div>
 
     <div id="invoiceControls" class="screen hidden">
-      <button type="button" class="btn btn-inv" id="snapPageBtn">📷 Capture Page 1</button>
+      <button type="button" class="btn btn-page-add" id="snapPageBtn">📷 Capture Page 1</button>
       <div id="invoiceNotice" class="invoice-notice hidden" aria-live="polite"></div>
       <button type="button" class="btn btn-done hidden" id="finishInvBtn">✓ Finish &amp; Save Invoice (1 Page)</button>
     </div>
@@ -238,9 +228,9 @@
         receiptControls.classList.add("hidden");
         invoiceControls.classList.remove("hidden");
 
-        snapPageBtn.classList.remove("btn-page-add");
+        snapPageBtn.classList.remove("btn-inv");
         snapPageBtn.classList.remove("btn-done");
-        snapPageBtn.classList.add("btn-inv");
+        snapPageBtn.classList.add("btn-page-add");
 
         finishInvBtn.classList.remove("btn-finish-outline");
         finishInvBtn.classList.remove("btn-page-add");
