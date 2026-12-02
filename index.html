@@ -2,29 +2,46 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <title>Donahoe Construction Scanner</title>
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#141517;color:#f8fafc;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px;text-align:center}
-    h1{font-size:24px;font-weight:900;letter-spacing:.4px;color:#fff;margin-bottom:4px}
-    .sub{font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#d4af7a;margin-bottom:22px}
-    .badge{background:#1f2228;color:#e6c99c;font-size:15px;font-weight:700;padding:6px 18px;border-radius:20px;margin-bottom:18px;border:1px solid #4a4133}
+    html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+    body{
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+      background:#141517;color:#f8fafc;
+      height:100vh;height:100dvh;min-height:0;
+      display:flex;flex-direction:column;align-items:center;
+      justify-content:flex-start;
+      padding:calc(16px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+      text-align:center
+    }
+    h1{font-size:24px;font-weight:900;letter-spacing:.4px;color:#fff;margin-bottom:4px;flex:0 0 auto}
+    .sub{font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#d4af7a;margin-bottom:22px;flex:0 0 auto}
+    .badge{background:#1f2228;color:#e6c99c;font-size:15px;font-weight:700;padding:6px 18px;border-radius:20px;margin-bottom:18px;border:1px solid #4a4133;flex:0 0 auto}
     .note-input{width:100%;max-width:360px;padding:14px 16px;font-size:16px;border-radius:12px;border:1px solid #3f4451;background:#1f2228;color:#fff;margin-bottom:14px;outline:none}
     .note-input::placeholder{color:#9ca3af}
     .note-input:focus{border-color:#d4af7a}
     .screen{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center}
+    #mainScreen{padding-top:8px;padding-bottom:16px;flex:0 0 auto}
+    #scannerScreen{flex:1 1 0;min-height:0;overflow:hidden;padding-top:8px;padding-bottom:8px}
     .hidden{display:none!important}
-    .btn{display:flex;align-items:center;justify-content:center;width:100%;max-width:360px;height:76px;background:#d4af7a;color:#141517;font-size:20px;font-weight:900;border-radius:14px;cursor:pointer;box-shadow:0 6px 16px rgba(212,175,122,.25);user-select:none;-webkit-tap-highlight-color:transparent;border:none;padding:0 14px;margin-bottom:12px}
+    .btn{display:flex;align-items:center;justify-content:center;width:100%;max-width:360px;min-height:76px;background:#d4af7a;color:#141517;font-size:20px;font-weight:900;border-radius:14px;cursor:pointer;box-shadow:0 6px 16px rgba(212,175,122,.25);user-select:none;-webkit-tap-highlight-color:transparent;border:none;padding:0 14px;margin-bottom:12px;flex:0 0 auto}
     .btn-inv{background:#262930;color:#d4af7a;border:2px solid #d4af7a;box-shadow:none}
-    .btn-done{background:#16a34a;color:#fff;height:62px;font-size:18px;box-shadow:0 6px 16px rgba(22,163,74,.3)}
-    .btn-cancel{background:transparent;color:#9ca3af;height:40px;font-size:15px;font-weight:600;box-shadow:none;margin-top:2px;text-decoration:underline}
+    .btn-done{background:#16a34a;color:#fff;min-height:62px;font-size:18px;box-shadow:0 6px 16px rgba(22,163,74,.3)}
+    .btn-cancel{background:transparent;color:#9ca3af;min-height:40px;font-size:15px;font-weight:600;box-shadow:none;margin-top:2px;text-decoration:underline}
     .btn.busy{background:#3f4451;color:#9ca3af;border-color:#3f4451;pointer-events:none;box-shadow:none}
-    .cam-wrap{position:relative;width:100%;max-width:360px;aspect-ratio:3/4;background:#000;border-radius:16px;overflow:hidden;border:2px solid #3f4451;margin-bottom:12px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+    .cam-wrap{position:relative;width:100%;flex:1 1 0;min-height:80px;background:#000;border-radius:16px;overflow:hidden;border:2px solid #3f4451;margin-bottom:12px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
     video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .hint-pill{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(20,21,23,.82);color:#e6c99c;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;border:1px solid rgba(212,175,122,.4);pointer-events:none;white-space:nowrap}
-    #status{margin-top:8px;font-size:16px;font-weight:600;min-height:24px;color:#9ca3af;max-width:360px}
-    #preview{display:none;margin:10px auto 0;max-width:180px;max-height:200px;border:2px solid #d4af7a;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+    #receiptControls,#invoiceControls{flex:0 0 auto}
+    #status{margin-top:4px;font-size:16px;font-weight:600;min-height:24px;color:#9ca3af;max-width:360px;flex:0 0 auto}
+    #preview{display:none;margin:6px auto 0;max-width:180px;max-height:12vh;max-height:12dvh;border:2px solid #d4af7a;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.5);flex:0 1 auto}
+    @media(max-height:700px){
+      h1{font-size:21px}.sub{margin-bottom:10px}.badge{margin-bottom:10px}
+      .btn{min-height:58px;margin-bottom:8px}.btn-done{min-height:50px}
+      #status{margin-top:2px;min-height:20px;font-size:14px}
+    }
   </style>
 </head>
 <body>
@@ -33,18 +50,14 @@
   <div class="badge" id="workerLabel">Folder: General</div>
 
   <div id="mainScreen" class="screen">
-    <input
-      type="text"
-      id="noteInput"
-      class="note-input"
-      placeholder="Optional note (e.g. Lunch for guys)"
-      maxlength="60"
-    >
+    <input type="text" id="noteInput" class="note-input" placeholder="Optional note (e.g. Lunch for guys)" maxlength="60">
     <button type="button" class="btn" id="openReceiptBtn">📷 Scan Receipt</button>
     <button type="button" class="btn btn-inv" id="openInvoiceBtn">📑 Scan Multi-Page Invoice</button>
   </div>
 
   <div id="scannerScreen" class="screen hidden">
+    <button type="button" class="btn btn-done hidden" id="finishInvBtn">✓ Finish &amp; Save Invoice (1 Page)</button>
+
     <div class="cam-wrap">
       <video id="video" autoplay playsinline muted></video>
       <canvas id="overlay"></canvas>
@@ -57,7 +70,6 @@
 
     <div id="invoiceControls" class="screen hidden">
       <button type="button" class="btn btn-inv" id="snapPageBtn">📷 Capture Page 1</button>
-      <button type="button" class="btn btn-done hidden" id="finishInvBtn">✓ Finish &amp; Save Invoice (1 Page)</button>
     </div>
 
     <button type="button" class="btn btn-cancel" id="backBtn">← Back to Main Screen</button>
@@ -115,6 +127,7 @@
     let waitRes = null;
     let mediaStream = null;
     let animId = null;
+    let boundsHistory = [];
     let box = { l: 0.1, t: 0.1, r: 0.9, b: 0.9, locked: false, lost: 0 };
 
     frame.onload = () => {
@@ -135,9 +148,7 @@
 
     function sendToDrive(payloadObj) {
       return new Promise((resolve, reject) => {
-        if (!navigator.onLine) {
-          return reject(new Error("No internet connection"));
-        }
+        if (!navigator.onLine) return reject(new Error("No internet connection"));
 
         document.getElementById("fPayload").value = JSON.stringify(payloadObj);
         waitRes = resolve;
@@ -155,6 +166,7 @@
     async function openScanner(selectedMode) {
       mode = selectedMode;
       invoicePages = [];
+      boundsHistory = [];
       box = { l: 0.1, t: 0.1, r: 0.9, b: 0.9, locked: false, lost: 0 };
       prev.style.display = "none";
 
@@ -164,19 +176,24 @@
       if (mode === "receipt") {
         receiptControls.classList.remove("hidden");
         invoiceControls.classList.add("hidden");
+        finishInvBtn.classList.add("hidden");
         st.style.color = "#9ca3af";
         st.innerText = "Align receipt and tap Capture";
       } else {
         receiptControls.classList.add("hidden");
         invoiceControls.classList.remove("hidden");
-        snapPageBtn.innerText = "📷 Capture Page 1";
         finishInvBtn.classList.add("hidden");
+        snapPageBtn.innerText = "📷 Capture Page 1";
         st.style.color = "#9ca3af";
         st.innerText = "Align Page 1 of invoice";
       }
 
       try {
         camHint.innerText = "Starting camera...";
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error("Camera access requires HTTPS and a supported browser");
+        }
+
         mediaStream = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: { ideal: "environment" },
@@ -210,6 +227,7 @@
 
       video.srcObject = null;
       video.onloadedmetadata = null;
+      boundsHistory = [];
       invoicePages = [];
       scannerScreen.classList.add("hidden");
       mainScreen.classList.remove("hidden");
@@ -265,7 +283,6 @@
       const avgG = sG / cnt;
       const avgB = sB / cnt;
       const lum = 0.299 * avgR + 0.587 * avgG + 0.114 * avgB;
-
       if (lum < 95) return null;
 
       const vis = new Uint8Array(G * G);
@@ -292,22 +309,10 @@
         if (cy < minY) minY = cy;
         if (cy > maxY) maxY = cy;
 
-        if (cx > 0 && !vis[idx - 1]) {
-          vis[idx - 1] = 1;
-          stack.push(idx - 1);
-        }
-        if (cx < G - 1 && !vis[idx + 1]) {
-          vis[idx + 1] = 1;
-          stack.push(idx + 1);
-        }
-        if (cy > 0 && !vis[idx - G]) {
-          vis[idx - G] = 1;
-          stack.push(idx - G);
-        }
-        if (cy < G - 1 && !vis[idx + G]) {
-          vis[idx + G] = 1;
-          stack.push(idx + G);
-        }
+        if (cx > 0 && !vis[idx - 1]) { vis[idx - 1] = 1; stack.push(idx - 1); }
+        if (cx < G - 1 && !vis[idx + 1]) { vis[idx + 1] = 1; stack.push(idx + 1); }
+        if (cy > 0 && !vis[idx - G]) { vis[idx - G] = 1; stack.push(idx - G); }
+        if (cy < G - 1 && !vis[idx + G]) { vis[idx + G] = 1; stack.push(idx + G); }
       }
 
       if (area < 1000 || area > 9500) return null;
@@ -318,6 +323,11 @@
         r: Math.min(1, (maxX + 1) / G + 0.02),
         b: Math.min(1, (maxY + 1) / G + 0.02)
       };
+    }
+
+    function median(values) {
+      const sorted = [...values].sort((a, b) => a - b);
+      return sorted[Math.floor(sorted.length / 2)];
     }
 
     function trackLoop() {
@@ -331,22 +341,39 @@
       const raw = detectBounds();
 
       if (raw) {
+        boundsHistory.push(raw);
+        if (boundsHistory.length > 5) boundsHistory.shift();
+
+        const stable = {
+          l: median(boundsHistory.map(bound => bound.l)),
+          t: median(boundsHistory.map(bound => bound.t)),
+          r: median(boundsHistory.map(bound => bound.r)),
+          b: median(boundsHistory.map(bound => bound.b))
+        };
+
         if (!box.locked) {
-          box = { l: raw.l, t: raw.t, r: raw.r, b: raw.b, locked: true, lost: 0 };
+          box = { ...stable, locked: true, lost: 0 };
         } else {
-          const alpha = 0.18;
-          const deadband = 0.02;
-
-          if (Math.abs(raw.l - box.l) > deadband) box.l += (raw.l - box.l) * alpha;
-          if (Math.abs(raw.t - box.t) > deadband) box.t += (raw.t - box.t) * alpha;
-          if (Math.abs(raw.r - box.r) > deadband) box.r += (raw.r - box.r) * alpha;
-          if (Math.abs(raw.b - box.b) > deadband) box.b += (raw.b - box.b) * alpha;
-
           box.lost = 0;
+
+          const smoothing = 0.10;
+          const maxStepPerFrame = 0.012;
+
+          for (const edge of ["l", "t", "r", "b"]) {
+            const difference = stable[edge] - box[edge];
+            const step = Math.max(
+              -maxStepPerFrame,
+              Math.min(maxStepPerFrame, difference * smoothing)
+            );
+            box[edge] += step;
+          }
         }
       } else if (box.locked) {
         box.lost++;
-        if (box.lost > 12) box.locked = false;
+        if (box.lost > 30) {
+          box.locked = false;
+          boundsHistory = [];
+        }
       }
 
       oCtx.clearRect(0, 0, overlay.width, overlay.height);
@@ -432,7 +459,6 @@
       try {
         const image = captureLiveFrame();
         const note = noteInput.value.trim();
-
         await sendToDrive({ worker, type: "receipt", note, image });
 
         noteInput.value = "";
@@ -488,7 +514,6 @@
       try {
         for (let i = 0; i < total; i++) {
           const letter = String.fromCharCode(65 + i);
-
           st.style.color = "#f59e0b";
           st.innerText = `Saving invoice${invNum}${letter} (${i + 1} of ${total})...`;
 
