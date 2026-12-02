@@ -33,7 +33,7 @@
     .btn.busy{background:#3f4451;color:#9ca3af;border-color:#3f4451;pointer-events:none;box-shadow:none}
     .cam-wrap{
       position:relative;
-      width:min(100%, 43dvh);
+      width:min(100%,43dvh);
       max-width:360px;
       aspect-ratio:3/4;
       max-height:56dvh;
@@ -61,7 +61,7 @@
       .btn{min-height:58px;font-size:19px;margin-bottom:7px}
       .btn-done{min-height:50px}
       .btn-cancel{min-height:36px;font-size:15px}
-      .cam-wrap{width:min(100%, 38dvh);max-height:49dvh;min-height:100px;margin-bottom:13px}
+      .cam-wrap{width:min(100%,38dvh);max-height:49dvh;min-height:100px;margin-bottom:13px}
       .hint-pill{font-size:12px}
       #status{margin-top:2px;min-height:20px;font-size:14px}
     }
@@ -79,8 +79,6 @@
   </div>
 
   <div id="scannerScreen" class="screen hidden">
-    <button type="button" class="btn btn-done hidden" id="finishInvBtn">✓ Finish &amp; Save Invoice (1 Page)</button>
-
     <div class="cam-wrap">
       <video id="video" autoplay playsinline muted></video>
       <canvas id="overlay"></canvas>
@@ -94,6 +92,7 @@
 
     <div id="invoiceControls" class="screen hidden">
       <button type="button" class="btn btn-inv" id="snapPageBtn">📷 Capture Page 1</button>
+      <button type="button" class="btn btn-done hidden" id="finishInvBtn">✓ Finish &amp; Save Invoice (1 Page)</button>
     </div>
 
     <button type="button" class="btn btn-cancel" id="backBtn">← Back to Main Screen</button>
@@ -207,7 +206,6 @@
       if (mode === "receipt") {
         receiptControls.classList.remove("hidden");
         invoiceControls.classList.add("hidden");
-        finishInvBtn.classList.add("hidden");
         st.style.color = "#9ca3af";
         st.innerText = "Align receipt and tap Capture";
       } else {
@@ -254,7 +252,6 @@
 
     function stopCamera() {
       stopTracking();
-
       if (mediaStream) {
         mediaStream.getTracks().forEach(track => track.stop());
         mediaStream = null;
@@ -559,7 +556,6 @@
           showCapturedImage(image);
 
           const count = invoicePages.length;
-          const letter = String.fromCharCode(64 + count);
 
           snapPageBtn.innerText = `➕ Capture Next Page (${count + 1})`;
           finishInvBtn.classList.remove("hidden");
@@ -567,7 +563,7 @@
             `✓ Finish & Save Invoice (${count} ${count === 1 ? "Page" : "Pages"})`;
 
           st.style.color = "#fbbf24";
-          st.innerText = `Page ${count} (${letter}) captured. Tap Capture Next Page to continue, or Finish.`;
+          st.innerText = `Page ${count} captured. Tap Capture Next Page to continue, or Finish.`;
         } else {
           showLiveCamera();
           snapPageBtn.innerText = `📷 Capture Page ${invoicePages.length + 1}`;
@@ -590,7 +586,6 @@
       const total = invoicePages.length;
       const invNum = localInvCounter;
       const note = noteInput.value.trim();
-      const lastImage = invoicePages[total - 1];
 
       try {
         for (let i = 0; i < total; i++) {
@@ -610,8 +605,7 @@
 
         localInvCounter++;
         noteInput.value = "";
-        stopCamera();
-        showCapturedImage(lastImage);
+        closeScanner();
         st.style.color = "#4ade80";
         st.innerText = `✓ Saved invoice${invNum} (${total} ${total === 1 ? "page" : "pages"})!`;
       } catch (error) {
