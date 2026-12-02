@@ -167,20 +167,80 @@
 
     let mode = "receipt";
     let invoicePages = [];
+    let invoiceRequestIds = [];
+    let invoiceSavedPages = new Set();
+    let pendingReceiptPayload = null;
     let localInvCounter = 1;
     let waitRes = null;
     let mediaStream = null;
     let animId = null;
     let boundsHistory = [];
     let box = { l: 0.1, t: 0.1, r: 0.9, b: 0.9, locked: false, lost: 0 };
+    let failureAudioContext = null;
 
-    frame.onload = () => {
-      if (waitRes) {
-        const resolve = waitRes;
-        waitRes = null;
-        resolve();
+    function makeRequestId() {
+      return crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    }
+
+    function unlockFailureAudio() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+
+        if (!failureAudioContext) {
+          failureAudioContext = new AudioContextClass();
+        }
+        if (failureAudioContext.state === "suspended") {
+          failureAudioContext.resume();
+        }
+      } catch (_) {}
+    }
+
+    function alertUploadFailure(message) {
+      st.style.color = "#f87171";
+      st.innerText = `NOT CONFIRMED — DO NOT DISCARD. ${message}`;
+
+      if ("vibrate" in navigator) {
+        navigator.vibrate([250, 100, 250]);
       }
-    };
+
+      try {
+        if (!failureAudioContext) return;
+
+        const oscillator = failureAudioContext.createOscillator();
+        const gain = failureAudioContext.createGain();
+
+        oscillator.type = "square";
+        oscillator.frequency.value = 880;
+        gain.gain.value = 0.12;
+        oscillator.connect(gain);
+        gain.connect(failureAudioContext.destination);
+        oscillator.start();
+
+        setTimeout(() => {
+          try { oscillator.stop(); } catch (_) {}
+        }, 350);
+      } catch (_) {}
+    }
+
+    window.addEventListener("message", event => {
+      const result = event.data;
+      if (event.source !== frame.contentWindow) return;
+      if (!result || result.type !== "upload-result" || !waitRes) return;
+      if (result.requestId !== waitRes.requestId) return;
+
+      const pending = waitRes;
+      waitRes = null;
+      clearTimeout(pending.timer);
+
+      if (result.ok) {
+        pending.resolve();
+      } else {
+        pending.reject(new Error(result.error || "Drive rejected the upload"));
+      }
+    });
 
     fetch(URL_EP + "?worker=" + encodeURIComponent(worker))
       .then(response => response.text())
@@ -192,18 +252,26 @@
 
     function sendToDrive(payloadObj) {
       return new Promise((resolve, reject) => {
-        if (!navigator.onLine) return reject(new Error("No internet connection"));
+        if (!navigator.onLine) {
+          reject(new Error("No internet connection"));
+          return;
+        }
 
-        document.getElementById("fPayload").value = JSON.stringify(payloadObj);
-        waitRes = resolve;
-        form.submit();
+        const requestId = payloadObj.requestId || makeRequestId();
+        const pending = { requestId, resolve, reject, timer: null };
 
-        setTimeout(() => {
-          if (waitRes === resolve) {
+        waitRes = pending;
+        document.getElementById("fPayload").value =
+          JSON.stringify({ ...payloadObj, requestId });
+
+        pending.timer = setTimeout(() => {
+          if (waitRes === pending) {
             waitRes = null;
-            resolve();
+            reject(new Error("Upload not confirmed. Keep this scan and retry."));
           }
-        }, 3000);
+        }, 20000);
+
+        form.submit();
       });
     }
 
@@ -215,6 +283,9 @@
       mode = selectedMode;
       scannerScreen.classList.toggle("invoice-mode", mode === "invoice");
       invoicePages = [];
+      invoiceRequestIds = [];
+      invoiceSavedPages = new Set();
+      pendingReceiptPayload = null;
       boundsHistory = [];
       box = { l: 0.1, t: 0.1, r: 0.9, b: 0.9, locked: false, lost: 0 };
       noteInput.value = "";
@@ -230,6 +301,7 @@
       if (mode === "receipt") {
         receiptControls.classList.remove("hidden");
         invoiceControls.classList.add("hidden");
+        snapReceiptBtn.innerText = "📷 Capture & Save Receipt";
         st.style.color = "#9ca3af";
         st.innerText = "Align receipt and tap Capture";
       } else {
@@ -301,6 +373,9 @@
     function closeScanner() {
       stopCamera();
       invoicePages = [];
+      invoiceRequestIds = [];
+      invoiceSavedPages = new Set();
+      pendingReceiptPayload = null;
       boundsHistory = [];
       invoiceNotice.textContent = "";
       invoiceNotice.classList.remove("is-visible");
@@ -319,6 +394,11 @@
     openInvoiceBtn.onclick = () => openScanner("invoice");
 
     backBtn.onclick = () => {
+      if (pendingReceiptPayload || invoicePages.length) {
+        alertUploadFailure("This scan is still on this screen. Save it before leaving.");
+        return;
+      }
+
       closeScanner();
       st.style.color = "#9ca3af";
       st.innerText = "Ready to scan";
@@ -556,35 +636,39 @@
     }
 
     snapReceiptBtn.onclick = async () => {
-      scannerScreen.style.pointerEvents = "none";
+      unlockFailureAudio();
       snapReceiptBtn.classList.add("busy");
       st.style.color = "#f59e0b";
-      st.innerText = "Saving receipt to Drive...";
+      st.innerText = "Uploading receipt — wait for confirmation...";
 
       try {
-        const image = captureLiveFrame();
-        showCapturedImage(image);
+        if (!pendingReceiptPayload) {
+          const image = captureLiveFrame();
+          showCapturedImage(image);
+          pendingReceiptPayload = {
+            worker,
+            type: "receipt",
+            note: noteInput.value.trim(),
+            image,
+            requestId: makeRequestId()
+          };
+        }
 
-        await sendToDrive({
-          worker,
-          type: "receipt",
-          note: noteInput.value.trim(),
-          image
-        });
+        await sendToDrive(pendingReceiptPayload);
 
+        pendingReceiptPayload = null;
         noteInput.value = "";
         st.style.color = "#4ade80";
-        st.innerText = "✓ Receipt saved!";
+        st.innerText = "✓ Receipt saved to Drive";
         await delay(1200);
 
         showLiveCamera();
+        snapReceiptBtn.innerText = "📷 Capture & Save Receipt";
         st.innerText = "Ready for the next receipt.";
       } catch (error) {
-        showLiveCamera();
-        st.style.color = "#f87171";
-        st.innerText = "Error: " + (error.message || error);
+        alertUploadFailure(error.message || "Receipt upload failed.");
+        snapReceiptBtn.innerText = "↻ Retry Save Receipt";
       } finally {
-        scannerScreen.style.pointerEvents = "auto";
         snapReceiptBtn.classList.remove("busy");
       }
     };
@@ -594,6 +678,7 @@
         if (capturePreview.classList.contains("hidden")) {
           const image = captureLiveFrame();
           invoicePages.push(image);
+          invoiceRequestIds.push(makeRequestId());
           showCapturedImage(image);
 
           const count = invoicePages.length;
@@ -627,15 +712,14 @@
           st.innerText = `Align Page ${invoicePages.length + 1} of invoice`;
         }
       } catch (error) {
-        st.style.color = "#f87171";
-        st.innerText = "Error: " + (error.message || error);
+        alertUploadFailure(error.message || "Could not capture invoice page.");
       }
     };
 
     finishInvBtn.onclick = async () => {
       if (!invoicePages.length) return;
 
-      scannerScreen.style.pointerEvents = "none";
+      unlockFailureAudio();
       finishInvBtn.classList.add("busy");
       snapPageBtn.classList.add("busy");
 
@@ -645,9 +729,11 @@
 
       try {
         for (let i = 0; i < total; i++) {
+          if (invoiceSavedPages.has(i)) continue;
+
           const letter = String.fromCharCode(65 + i);
           st.style.color = "#f59e0b";
-          st.innerText = `Saving invoice${invNum}${letter} (${i + 1} of ${total})...`;
+          st.innerText = `Uploading invoice${invNum}${letter} (${i + 1} of ${total}) — wait for confirmation...`;
 
           await sendToDrive({
             worker,
@@ -655,8 +741,11 @@
             invoiceNum: invNum,
             pageLetter: letter,
             note,
-            image: invoicePages[i]
+            image: invoicePages[i],
+            requestId: invoiceRequestIds[i]
           });
+
+          invoiceSavedPages.add(i);
         }
 
         localInvCounter++;
@@ -665,10 +754,8 @@
         st.style.color = "#4ade80";
         st.innerText = `✓ Saved invoice${invNum} (${total} ${total === 1 ? "page" : "pages"})!`;
       } catch (error) {
-        st.style.color = "#f87171";
-        st.innerText = "Error: " + (error.message || error);
+        alertUploadFailure(error.message || "Invoice upload failed.");
       } finally {
-        scannerScreen.style.pointerEvents = "auto";
         finishInvBtn.classList.remove("busy");
         snapPageBtn.classList.remove("busy");
       }
