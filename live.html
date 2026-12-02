@@ -9,23 +9,22 @@
     body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#141517;color:#f8fafc;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center}
     h1{font-size:22px;font-weight:900;letter-spacing:.4px;color:#ffffff;margin-bottom:2px}
     .sub{font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#d4af7a;margin-bottom:12px}
-    .badge{background:#1f2228;color:#e6c99c;font-size:14px;font-weight:700;padding:5px 16px;border-radius:20px;margin-bottom:12px;border:1px solid #4a4133}
-    .note-input{width:100%;max-width:360px;padding:12px 14px;font-size:16px;border-radius:12px;border:1px solid #3f4451;background:#1f2228;color:#fff;margin-bottom:12px;outline:none}
+    .badge{background:#1f2228;color:#e6c99c;font-size:14px;font-weight:700;padding:5px 16px;border-radius:20px;margin-bottom:14px;border:1px solid #4a4133}
+    .note-input{width:100%;max-width:360px;padding:14px;font-size:16px;border-radius:12px;border:1px solid #3f4451;background:#1f2228;color:#fff;margin-bottom:16px;outline:none}
     .note-input::placeholder{color:#9ca3af}
     .note-input:focus{border-color:#d4af7a}
-    .cam-wrap{position:relative;width:100%;max-width:360px;aspect-ratio:3/4;background:#000;border-radius:16px;overflow:hidden;border:2px solid #3f4451;margin-bottom:12px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
-    video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-    .hint-pill{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(20,21,23,.78);color:#e6c99c;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;border:1px solid rgba(212,175,122,.4);pointer-events:none;white-space:nowrap}
-    .btn-row{display:flex;gap:10px;width:100%;max-width:360px;margin-bottom:10px}
-    .btn{display:flex;align-items:center;justify-content:center;flex:1;height:68px;background:#d4af7a;color:#141517;font-size:18px;font-weight:900;border-radius:14px;cursor:pointer;box-shadow:0 6px 16px rgba(212,175,122,.25);user-select:none;-webkit-tap-highlight-color:transparent;border:none;padding:0 10px}
+    .screen{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center}
+    .hidden{display:none !important}
+    .btn{display:flex;align-items:center;justify-content:center;width:100%;height:72px;background:#d4af7a;color:#141517;font-size:19px;font-weight:900;border-radius:14px;cursor:pointer;box-shadow:0 6px 16px rgba(212,175,122,.25);user-select:none;-webkit-tap-highlight-color:transparent;border:none;padding:0 14px;margin-bottom:12px}
     .btn-inv{background:#262930;color:#d4af7a;border:2px solid #d4af7a;box-shadow:none}
-    .btn-done{background:#16a34a;color:#fff;width:100%;max-width:360px;height:62px;font-size:19px;margin-bottom:10px;box-shadow:0 6px 16px rgba(22,163,74,.3)}
-    .btn-next{background:#262930;color:#d4af7a;border:2px solid #d4af7a;width:100%;max-width:360px;height:62px;font-size:19px;margin-bottom:10px;box-shadow:none}
-    .btn-cancel{background:transparent;color:#9ca3af;height:36px;font-size:14px;font-weight:600;box-shadow:none;margin-top:4px;text-decoration:underline;width:100%;max-width:360px}
+    .btn-done{background:#16a34a;color:#fff;height:62px;font-size:18px;box-shadow:0 6px 16px rgba(22,163,74,.3)}
+    .btn-cancel{background:transparent;color:#9ca3af;height:38px;font-size:15px;font-weight:600;box-shadow:none;margin-top:2px;text-decoration:underline}
     .btn.busy{background:#3f4451;color:#9ca3af;border-color:#3f4451;pointer-events:none;box-shadow:none}
+    .cam-wrap{position:relative;width:100%;aspect-ratio:3/4;background:#000;border-radius:16px;overflow:hidden;border:2px solid #3f4451;margin-bottom:12px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+    video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .hint-pill{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(20,21,23,.82);color:#e6c99c;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;border:1px solid rgba(212,175,122,.4);pointer-events:none;white-space:nowrap}
     #status{margin-top:6px;font-size:16px;font-weight:600;min-height:24px;color:#9ca3af;max-width:360px}
-    #preview{display:none;margin:8px auto 0;max-width:160px;max-height:180px;border:2px solid #d4af7a;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.5)}
-    #multiTop,#multiBottom{display:none;width:100%;max-width:360px;flex-direction:column;align-items:center}
+    #preview{display:none;margin:10px auto 0;max-width:150px;max-height:170px;border:2px solid #d4af7a;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.5)}
   </style>
 </head>
 <body>
@@ -33,30 +32,37 @@
   <div class="sub">Safety • Quality • Service</div>
   <div class="badge" id="workerLabel">Folder: General</div>
 
-  <input type="text" id="noteInput" class="note-input" placeholder="Optional note (e.g. Lunch for guys)" maxlength="60">
-
-  <div class="cam-wrap" id="camWrap">
-    <video id="video" autoplay playsinline muted></video>
-    <canvas id="overlay"></canvas>
-    <div class="hint-pill" id="camHint">Center receipt inside frame</div>
+  <!-- MAIN SCREEN -->
+  <div id="mainScreen" class="screen">
+    <input type="text" id="noteInput" class="note-input" placeholder="Optional note (e.g. Lunch for guys)" maxlength="60">
+    <button type="button" class="btn" id="openReceiptBtn">📷 Scan Receipt</button>
+    <button type="button" class="btn btn-inv" id="openInvoiceBtn">📑 Scan Invoice</button>
   </div>
 
-  <div class="btn-row" id="homeBox">
-    <button type="button" class="btn" id="receiptBtn">📷 Scan Receipt</button>
-    <button type="button" class="btn btn-inv" id="invStartBtn">📑 Multi-Page</button>
+  <!-- CAMERA SCANNER SCREEN -->
+  <div id="scannerScreen" class="screen hidden">
+    <div class="cam-wrap" id="camWrap">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="overlay"></canvas>
+      <div class="hint-pill" id="camHint">Starting camera...</div>
+    </div>
+
+    <!-- Receipt Capture Controls -->
+    <div id="receiptControls" class="screen hidden">
+      <button type="button" class="btn" id="snapReceiptBtn">📷 Capture & Save Receipt</button>
+    </div>
+
+    <!-- Multi-Page Invoice Controls -->
+    <div id="invoiceControls" class="screen hidden">
+      <button type="button" class="btn" id="snapPageBtn">📷 Capture Page 1</button>
+      <button type="button" class="btn btn-done hidden" id="finishInvBtn">✓ Finish & Save Invoice (1 Page)</button>
+    </div>
+
+    <button type="button" class="btn btn-cancel" id="backBtn">← Back to Main Screen</button>
   </div>
 
-  <div id="multiTop">
-    <button type="button" class="btn btn-done" id="finishInvBtn">✓ Finish & Save Invoice (1 Page)</button>
-    <button type="button" class="btn btn-next" id="invNextBtn">➕ Scan Next Page</button>
-  </div>
-
-  <div id="status">Starting camera...</div>
+  <div id="status">Ready to scan</div>
   <img id="preview" alt="Preview">
-
-  <div id="multiBottom">
-    <button type="button" class="btn btn-cancel" id="cancelInvBtn">✕ Cancel Invoice</button>
-  </div>
 
   <iframe name="postFrame" id="postFrame" style="display:none"></iframe>
   <form id="postForm" method="POST" enctype="text/plain" target="postFrame" style="display:none">
@@ -73,20 +79,23 @@
     const frame = document.getElementById("postFrame");
     form.action = URL_EP;
 
+    const mainScreen = document.getElementById("mainScreen");
+    const scannerScreen = document.getElementById("scannerScreen");
+    const receiptControls = document.getElementById("receiptControls");
+    const invoiceControls = document.getElementById("invoiceControls");
+
+    const openReceiptBtn = document.getElementById("openReceiptBtn");
+    const openInvoiceBtn = document.getElementById("openInvoiceBtn");
+    const snapReceiptBtn = document.getElementById("snapReceiptBtn");
+    const snapPageBtn = document.getElementById("snapPageBtn");
+    const finishInvBtn = document.getElementById("finishInvBtn");
+    const backBtn = document.getElementById("backBtn");
+
     const video = document.getElementById("video");
     const overlay = document.getElementById("overlay");
     const oCtx = overlay.getContext("2d");
     const camHint = document.getElementById("camHint");
-
     const noteInput = document.getElementById("noteInput");
-    const homeBox = document.getElementById("homeBox");
-    const multiTop = document.getElementById("multiTop");
-    const multiBottom = document.getElementById("multiBottom");
-    const receiptBtn = document.getElementById("receiptBtn");
-    const invStartBtn = document.getElementById("invStartBtn");
-    const invNextBtn = document.getElementById("invNextBtn");
-    const finishInvBtn = document.getElementById("finishInvBtn");
-    const cancelInvBtn = document.getElementById("cancelInvBtn");
     const st = document.getElementById("status");
     const prev = document.getElementById("preview");
 
@@ -97,9 +106,12 @@
     sm.height = G;
     const smCtx = sm.getContext("2d", { willReadFrequently: true });
 
+    let mode = "receipt"; // "receipt" or "invoice"
     let invoicePages = [];
     let localInvCounter = 1;
     let waitRes = null;
+    let mediaStream = null;
+    let animId = null;
 
     // Stabilized green box state (normalized 0..1 coordinates)
     let box = { l: 0.1, t: 0.1, r: 0.9, b: 0.9, locked: false, lost: 0 };
@@ -135,21 +147,70 @@
       });
     }
 
-    // Start rear camera
-    navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 960 } },
-      audio: false
-    }).then(stream => {
-      video.srcObject = stream;
-      video.onloadedmetadata = () => {
+    // Open camera and switch to scanner screen
+    async function openScanner(selectedMode) {
+      mode = selectedMode;
+      invoicePages = [];
+      box = { l: 0.1, t: 0.1, r: 0.9, b: 0.9, locked: false, lost: 0 };
+      prev.style.display = "none";
+
+      mainScreen.classList.add("hidden");
+      scannerScreen.classList.remove("hidden");
+
+      if (mode === "receipt") {
+        receiptControls.classList.remove("hidden");
+        invoiceControls.classList.add("hidden");
         st.style.color = "#9ca3af";
-        st.innerText = "Ready to scan";
-        requestAnimationFrame(trackLoop);
-      };
-    }).catch(err => {
-      st.style.color = "#f87171";
-      st.innerText = "Camera error: " + (err.message || err);
-    });
+        st.innerText = "Align receipt and tap Capture";
+      } else {
+        receiptControls.classList.add("hidden");
+        invoiceControls.classList.remove("hidden");
+        snapPageBtn.innerText = "📷 Capture Page 1";
+        finishInvBtn.classList.add("hidden");
+        st.style.color = "#9ca3af";
+        st.innerText = "Align Page 1 of invoice";
+      }
+
+      try {
+        camHint.innerText = "Starting camera...";
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 960 } },
+          audio: false
+        });
+        video.srcObject = mediaStream;
+        video.onloadedmetadata = () => {
+          animId = requestAnimationFrame(trackLoop);
+        };
+      } catch (err) {
+        st.style.color = "#f87171";
+        st.innerText = "Camera error: " + (err.message || err);
+      }
+    }
+
+    // Stop camera and return to main screen
+    function closeScanner() {
+      if (animId) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+      }
+      video.srcObject = null;
+      invoicePages = [];
+      scannerScreen.classList.add("hidden");
+      mainScreen.classList.remove("hidden");
+    }
+
+    openReceiptBtn.onclick = () => openScanner("receipt");
+    openInvoiceBtn.onclick = () => openScanner("invoice");
+    backBtn.onclick = () => {
+      closeScanner();
+      prev.style.display = "none";
+      st.style.color = "#9ca3af";
+      st.innerText = "Ready to scan";
+    };
 
     // Helper to compute exact visible object-fit:cover source crop
     function getCoverCrop(vw, vh) {
@@ -171,7 +232,6 @@
       const vh = video.videoHeight;
       if (!vw || !vh) return null;
 
-      // Sample only the visible object-fit:cover portion so green box matches screen 1:1
       const { sx, sy, sw, sh } = getCoverCrop(vw, vh);
       smCtx.drawImage(video, sx, sy, sw, sh, 0, 0, G, G);
       const px = smCtx.getImageData(0, 0, G, G).data;
@@ -224,10 +284,8 @@
         if (cy < G - 1 && !vis[idx + G]) { vis[idx + G] = 1; stack.push(idx + G); }
       }
 
-      // Reject if detected region is too small (<10% of frame) or fills entire frame (>95%)
       if (area < 1000 || area > 9500) return null;
 
-      // Add small 2% padding around edges and clamp 0..1
       return {
         l: Math.max(0, minX / G - 0.02),
         t: Math.max(0, minY / G - 0.02),
@@ -237,6 +295,8 @@
     }
 
     function trackLoop() {
+      if (!mediaStream) return;
+
       if (overlay.width !== overlay.clientWidth || overlay.height !== overlay.clientHeight) {
         overlay.width = overlay.clientWidth;
         overlay.height = overlay.clientHeight;
@@ -247,7 +307,6 @@
         if (!box.locked) {
           box = { l: raw.l, t: raw.t, r: raw.r, b: raw.b, locked: true, lost: 0 };
         } else {
-          // Smooth + 2% deadband prevents the green outline from jumping around
           const alpha = 0.18;
           const deadband = 0.02;
           if (Math.abs(raw.l - box.l) > deadband) box.l += (raw.l - box.l) * alpha;
@@ -268,20 +327,17 @@
         const w = (box.r - box.l) * overlay.width;
         const h = (box.b - box.t) * overlay.height;
 
-        // Subtle dim outside detected document
         oCtx.fillStyle = "rgba(0, 0, 0, 0.32)";
         oCtx.fillRect(0, 0, overlay.width, y);
         oCtx.fillRect(0, y + h, overlay.width, overlay.height - (y + h));
         oCtx.fillRect(0, y, x, h);
         oCtx.fillRect(x + w, y, overlay.width - (x + w), h);
 
-        // Stabilized green outline
         oCtx.strokeStyle = "#22c55e";
         oCtx.lineWidth = 3.5;
         oCtx.strokeRect(x, y, w, h);
-        camHint.innerText = "Document locked • Tap Scan";
+        camHint.innerText = "Document locked • Tap Capture";
       } else {
-        // Center alignment crosshair when searching
         const cx = overlay.width / 2, cy = overlay.height / 2;
         oCtx.strokeStyle = "rgba(212, 175, 122, 0.75)";
         oCtx.lineWidth = 2;
@@ -289,10 +345,10 @@
         oCtx.moveTo(cx - 18, cy); oCtx.lineTo(cx + 18, cy);
         oCtx.moveTo(cx, cy - 18); oCtx.lineTo(cx, cy + 18);
         oCtx.stroke();
-        camHint.innerText = "Center receipt inside frame";
+        camHint.innerText = mode === "receipt" ? "Center receipt inside frame" : "Center invoice page inside frame";
       }
 
-      requestAnimationFrame(trackLoop);
+      animId = requestAnimationFrame(trackLoop);
     }
 
     // Captures current live frame and crops to the stabilized green outline
@@ -303,7 +359,6 @@
 
       const { sx, sy, sw, sh } = getCoverCrop(vw, vh);
 
-      // Apply the stabilized green box bounds if locked, otherwise full visible frame
       const cropL = box.locked ? box.l : 0;
       const cropT = box.locked ? box.t : 0;
       const cropW = box.locked ? (box.r - box.l) : 1;
@@ -314,7 +369,6 @@
       const finalW = cropW * sw;
       const finalH = cropH * sh;
 
-      // Scale down to max 900px
       const max = 900;
       let outW = Math.round(finalW);
       let outH = Math.round(finalH);
@@ -333,74 +387,63 @@
       return out.toDataURL("image/jpeg", 0.72);
     }
 
-    // Single Receipt Scan & Upload
-    receiptBtn.onclick = async () => {
-      homeBox.style.pointerEvents = "none";
-      receiptBtn.classList.add("busy");
+    // Single Receipt Capture & Save
+    snapReceiptBtn.onclick = async () => {
+      scannerScreen.style.pointerEvents = "none";
+      snapReceiptBtn.classList.add("busy");
       st.style.color = "#f59e0b";
       st.innerText = "Saving receipt to Drive...";
       try {
         const img64 = captureLiveFrame();
-        prev.src = img64;
-        prev.style.display = "block";
         const note = noteInput.value.trim();
         await sendToDrive({ worker, type: "receipt", note, image: img64 });
         noteInput.value = "";
+        closeScanner();
+        prev.src = img64;
+        prev.style.display = "block";
         st.style.color = "#4ade80";
-        st.innerText = "✓ Receipt saved! Ready for next receipt.";
+        st.innerText = "✓ Receipt saved! Ready for next scan.";
       } catch (err) {
         st.style.color = "#f87171";
         st.innerText = "Error: " + (err.message || err);
       } finally {
-        homeBox.style.pointerEvents = "auto";
-        receiptBtn.classList.remove("busy");
+        scannerScreen.style.pointerEvents = "auto";
+        snapReceiptBtn.classList.remove("busy");
       }
     };
 
-    // Multi-Page Invoice Capture
-    function handleInvoicePage() {
+    // Multi-Page Invoice Page Capture
+    snapPageBtn.onclick = () => {
       try {
         const img64 = captureLiveFrame();
         invoicePages.push(img64);
         prev.src = img64;
         prev.style.display = "block";
-        homeBox.style.display = "none";
-        multiTop.style.display = "flex";
-        multiBottom.style.display = "flex";
 
         const count = invoicePages.length;
         const letter = String.fromCharCode(64 + count);
+        snapPageBtn.innerText = `➕ Capture Page ${count + 1}`;
+        finishInvBtn.classList.remove("hidden");
         finishInvBtn.innerText = `✓ Finish & Save Invoice (${count} ${count === 1 ? "Page" : "Pages"})`;
         st.style.color = "#fbbf24";
-        st.innerText = `Page ${count} (${letter}) captured. Aim at next page or tap Finish.`;
+        st.innerText = `Page ${count} (${letter}) captured. Scan next page or tap Finish.`;
       } catch (err) {
         st.style.color = "#f87171";
         st.innerText = "Error: " + (err.message || err);
       }
-    }
-
-    invStartBtn.onclick = handleInvoicePage;
-    invNextBtn.onclick = handleInvoicePage;
-
-    cancelInvBtn.onclick = () => {
-      invoicePages = [];
-      prev.style.display = "none";
-      multiTop.style.display = "none";
-      multiBottom.style.display = "none";
-      homeBox.style.display = "flex";
-      st.style.color = "#9ca3af";
-      st.innerText = "Invoice canceled. Ready to scan.";
     };
 
+    // Save All Captured Invoice Pages
     finishInvBtn.onclick = async () => {
       if (!invoicePages.length) return;
-      multiTop.style.pointerEvents = "none";
-      multiBottom.style.pointerEvents = "none";
+      scannerScreen.style.pointerEvents = "none";
       finishInvBtn.classList.add("busy");
+      snapPageBtn.classList.add("busy");
 
       const total = invoicePages.length;
       const invNum = localInvCounter;
       const note = noteInput.value.trim();
+      const lastImg = invoicePages[total - 1];
 
       try {
         for (let i = 0; i < total; i++) {
@@ -418,19 +461,18 @@
         }
         localInvCounter++;
         noteInput.value = "";
-        invoicePages = [];
-        multiTop.style.display = "none";
-        multiBottom.style.display = "none";
-        homeBox.style.display = "flex";
+        closeScanner();
+        prev.src = lastImg;
+        prev.style.display = "block";
         st.style.color = "#4ade80";
         st.innerText = `✓ Saved invoice${invNum} (${total} ${total === 1 ? "page" : "pages"})!`;
       } catch (err) {
         st.style.color = "#f87171";
         st.innerText = "Error: " + (err.message || err);
       } finally {
-        multiTop.style.pointerEvents = "auto";
-        multiBottom.style.pointerEvents = "auto";
+        scannerScreen.style.pointerEvents = "auto";
         finishInvBtn.classList.remove("busy");
+        snapPageBtn.classList.remove("busy");
       }
     };
   </script>
