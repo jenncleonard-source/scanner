@@ -118,26 +118,32 @@
       });
     }
 
-    async function openCamera(mode){
+        async function openCamera(mode){
       camMode=mode;
       smoothBox=null;captureBox=null;
       camModeLabel.innerText=mode==="receipt"?"Align Receipt in Green Box":`Align Invoice Page ${invoicePages.length+1}`;
       camModal.style.display="flex";
       try{
-        stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
-        video.srcObject=stream;
+        // Reuse existing approved stream if still active (avoids repeat popups!)
+        if(!stream || !stream.active){
+          stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+          video.srcObject=stream;
+        }
         await video.play();
-        detectTimer=setInterval(detectOutline,200);
+        if(!detectTimer) detectTimer=setInterval(detectOutline,200);
       }catch(e){
-        stopCamera();
+        stopCamera(true);
         st.style.color="#f87171";st.innerText="Camera blocked — tap Allow in Safari/Chrome settings.";
       }
     }
 
-    function stopCamera(){
+    function stopCamera(killStream=false){
       if(detectTimer){clearInterval(detectTimer);detectTimer=null;}
-      if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
-      video.srcObject=null;
+      if(killStream && stream){
+        stream.getTracks().forEach(t=>t.stop());
+        stream=null;
+        video.srcObject=null;
+      }
       camModal.style.display="none";
     }
 
