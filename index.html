@@ -18,7 +18,7 @@
     }
     h1{font-size:30px;font-weight:900;letter-spacing:.4px;color:#fff;margin-bottom:5px;flex:0 0 auto}
     .sub{font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#d4af7a;margin-bottom:27px;flex:0 0 auto}
-    .badge{background:#1f2228;color:#e6c99c;font-size:16px;font-weight:700;padding:7px 18px;border-radius:20px;margin-bottom:16px;border:1px solid #4a4133;flex:0 0 auto}
+    .badge{background:#1f2228;color:#e6c99c;font-size:16px;font-weight:700;padding:7px 18px;border-radius20px;margin-bottom:16px;border:1px solid #4a4133;flex:0 0 auto}
     .note-input{width:100%;max-width:360px;padding:15px 16px;font-size:17px;border-radius:12px;border:1px solid #3f4451;background:#1f2228;color:#fff;margin-bottom:14px;outline:none}
     .note-input::placeholder{color:#9ca3af}
     .note-input:focus{border-color:#d4af7a}
@@ -29,6 +29,18 @@
     .btn{display:flex;align-items:center;justify-content:center;width:100%;max-width:360px;min-height:80px;background:#d4af7a;color:#141517;font-size:22px;font-weight:900;border-radius:14px;cursor:pointer;box-shadow:0 6px 16px rgba(212,175,122,.25);user-select:none;-webkit-tap-highlight-color:transparent;border:none;padding:0 14px;margin-bottom:12px;flex:0 0 auto}
     .btn-inv{background:#262930;color:#d4af7a;border:2px solid #d4af7a;box-shadow:none}
     .btn-done{background:#16a34a;color:#fff;min-height:66px;font-size:20px;box-shadow:0 6px 16px rgba(22,163,74,.3)}
+    .btn-page-add{
+      background:#d4af7a;
+      color:#141517;
+      border:2px solid #d4af7a;
+      box-shadow:0 6px 16px rgba(212,175,122,.25)
+    }
+    .btn-finish-outline{
+      background:transparent;
+      color:#16a34a;
+      border:2px solid #16a34a;
+      box-shadow:none
+    }
     .btn-cancel{background:transparent;color:#9ca3af;min-height:44px;font-size:17px;font-weight:600;box-shadow:none;margin-top:2px;text-decoration:underline}
     .btn.busy{background:#3f4451;color:#9ca3af;border-color:#3f4451;pointer-events:none;box-shadow:none}
     .cam-wrap{
@@ -59,7 +71,7 @@
       .sub{font-size:12px;margin-bottom:16px}
       .badge{font-size:15px;margin-bottom:9px}
       .btn{min-height:58px;font-size:19px;margin-bottom:7px}
-      .btn-done{min-height:50px}
+      .btn-done,.btn-finish-outline{min-height:50px}
       .btn-cancel{min-height:36px;font-size:15px}
       .cam-wrap{width:min(100%,38dvh);max-height:49dvh;min-height:100px;margin-bottom:13px}
       .hint-pill{font-size:12px}
@@ -211,7 +223,16 @@
       } else {
         receiptControls.classList.add("hidden");
         invoiceControls.classList.remove("hidden");
+
+        snapPageBtn.classList.remove("btn-page-add");
+        snapPageBtn.classList.remove("btn-done");
+        snapPageBtn.classList.add("btn-inv");
+
+        finishInvBtn.classList.remove("btn-finish-outline");
+        finishInvBtn.classList.remove("btn-page-add");
+        finishInvBtn.classList.add("btn-done");
         finishInvBtn.classList.add("hidden");
+
         snapPageBtn.innerText = "📷 Capture Page 1";
         st.style.color = "#9ca3af";
         st.innerText = "Align Page 1 of invoice";
@@ -557,6 +578,16 @@
 
           const count = invoicePages.length;
 
+          // Solid Capture Next Page button
+          snapPageBtn.classList.remove("btn-inv");
+          snapPageBtn.classList.remove("btn-done");
+          snapPageBtn.classList.add("btn-page-add");
+
+          // Outlined Finish & Save button
+          finishInvBtn.classList.remove("btn-done");
+          finishInvBtn.classList.remove("btn-page-add");
+          finishInvBtn.classList.add("btn-finish-outline");
+
           snapPageBtn.innerText = `➕ Capture Next Page (${count + 1})`;
           finishInvBtn.classList.remove("hidden");
           finishInvBtn.innerText =
@@ -566,6 +597,11 @@
           st.innerText = `Page ${count} captured. Tap Capture Next Page to continue, or Finish.`;
         } else {
           showLiveCamera();
+
+          snapPageBtn.classList.remove("btn-inv");
+          snapPageBtn.classList.remove("btn-done");
+          snapPageBtn.classList.add("btn-page-add");
+
           snapPageBtn.innerText = `📷 Capture Page ${invoicePages.length + 1}`;
           st.style.color = "#9ca3af";
           st.innerText = `Align Page ${invoicePages.length + 1} of invoice`;
