@@ -87,7 +87,6 @@
   <div class="badge" id="workerLabel">Folder: General</div>
 
   <div id="mainScreen" class="screen">
-    <input type="text" id="noteInput" class="note-input" placeholder="Optional note (e.g. Lunch for guys)" maxlength="60">
     <button type="button" class="btn" id="openReceiptBtn">📷 Scan Receipt</button>
     <button type="button" class="btn btn-inv" id="openInvoiceBtn">📑 Scan Multi-Page Invoice</button>
   </div>
@@ -99,6 +98,8 @@
       <img id="capturePreview" class="hidden" alt="Captured document preview">
       <div class="hint-pill" id="camHint">Starting camera...</div>
     </div>
+
+    <input type="text" id="noteInput" class="note-input" placeholder="Optional note (e.g. Lunch for guys)" maxlength="60">
 
     <div id="receiptControls" class="screen hidden">
       <button type="button" class="btn" id="snapReceiptBtn">📷 Capture &amp; Save Receipt</button>
@@ -210,6 +211,7 @@
       invoicePages = [];
       boundsHistory = [];
       box = { l: 0.1, t: 0.1, r: 0.9, b: 0.9, locked: false, lost: 0 };
+      noteInput.value = "";
 
       capturePreview.src = "";
       capturePreview.classList.add("hidden");
@@ -296,6 +298,7 @@
       boundsHistory = [];
       invoiceNotice.textContent = "";
       invoiceNotice.classList.add("hidden");
+      noteInput.value = "";
       capturePreview.src = "";
       capturePreview.classList.add("hidden");
       video.classList.remove("hidden");
