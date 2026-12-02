@@ -25,7 +25,9 @@
     .screen{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center}
     #mainScreen{padding:8px 0;flex:0 0 auto}
     #scannerScreen{flex:0 1 auto;min-height:0;overflow:hidden;padding:8px 0;justify-content:center}
+    #scannerScreen.invoice-mode{transform:translateY(8px)}
     .hidden{display:none!important}
+    .btn-reserved-hidden{visibility:hidden;pointer-events:none}
     .btn{display:flex;align-items:center;justify-content:center;width:100%;max-width:360px;min-height:80px;background:#d4af7a;color:#141517;font-size:22px;font-weight:900;border-radius:14px;cursor:pointer;box-shadow:0 6px 16px rgba(212,175,122,.25);user-select:none;-webkit-tap-highlight-color:transparent;border:none;padding:0 14px;margin-bottom:12px;flex:0 0 auto}
     .btn-inv{background:#262930;color:#d4af7a;border:2px solid #d4af7a;box-shadow:none}
     .btn-done{background:#16a34a;color:#fff;min-height:66px;font-size:20px;box-shadow:0 6px 16px rgba(22,163,74,.3)}
@@ -111,7 +113,7 @@
     <div id="invoiceControls" class="screen hidden">
       <div id="invoiceNotice" class="invoice-notice" aria-live="polite"></div>
       <button type="button" class="btn btn-page-add" id="snapPageBtn">📷 Capture Page 1</button>
-      <button type="button" class="btn btn-done hidden" id="finishInvBtn">✓ Finish &amp; Save Invoice (1 Page)</button>
+      <button type="button" class="btn btn-done btn-reserved-hidden" id="finishInvBtn">✓ Finish &amp; Save Invoice (1 Page)</button>
     </div>
 
     <button type="button" class="btn btn-cancel" id="backBtn">← Back to Main Screen</button>
@@ -211,6 +213,7 @@
 
     async function openScanner(selectedMode) {
       mode = selectedMode;
+      scannerScreen.classList.toggle("invoice-mode", mode === "invoice");
       invoicePages = [];
       boundsHistory = [];
       box = { l: 0.1, t: 0.1, r: 0.9, b: 0.9, locked: false, lost: 0 };
@@ -240,7 +243,7 @@
         finishInvBtn.classList.remove("btn-finish-outline");
         finishInvBtn.classList.remove("btn-page-add");
         finishInvBtn.classList.add("btn-done");
-        finishInvBtn.classList.add("hidden");
+        finishInvBtn.classList.add("btn-reserved-hidden");
 
         invoiceNotice.textContent = "";
         invoiceNotice.classList.remove("is-visible");
@@ -301,6 +304,8 @@
       boundsHistory = [];
       invoiceNotice.textContent = "";
       invoiceNotice.classList.remove("is-visible");
+      finishInvBtn.classList.add("btn-reserved-hidden");
+      scannerScreen.classList.remove("invoice-mode");
       noteInput.value = "";
       capturePreview.src = "";
       capturePreview.classList.add("hidden");
@@ -602,7 +607,7 @@
           finishInvBtn.classList.add("btn-finish-outline");
 
           snapPageBtn.innerText = `➕ Capture Next Page (${count + 1})`;
-          finishInvBtn.classList.remove("hidden");
+          finishInvBtn.classList.remove("btn-reserved-hidden");
           finishInvBtn.innerText =
             `✓ Finish & Save Invoice (${count} ${count === 1 ? "Page" : "Pages"})`;
 
