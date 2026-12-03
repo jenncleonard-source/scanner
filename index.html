@@ -355,10 +355,16 @@
           audio: false
         });
 
-        video.srcObject = mediaStream;
-        video.onloadedmetadata = () => {
-          if (mediaStream) animId = requestAnimationFrame(trackLoop);
-        };
+       video.srcObject = mediaStream;
+
+try {
+  await video.play();
+  if (mediaStream && !animId) {
+    animId = requestAnimationFrame(trackLoop);
+  }
+} catch (error) {
+  throw new Error("Camera opened but video could not start: " + error.message);
+}
       } catch (error) {
         st.style.color = "#f87171";
         st.innerText = "Camera error: " + (error.message || error);
