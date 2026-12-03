@@ -281,12 +281,9 @@
     }
   } catch (_) {}
 
+  // Beep only when this failure warning is shown.
   try {
-    if (failureAudioContext) {
-      if (failureAudioContext.state === "suspended") {
-        failureAudioContext.resume();
-      }
-
+    if (failureAudioContext && failureAudioContext.state === "running") {
       const oscillator = failureAudioContext.createOscillator();
       const gain = failureAudioContext.createGain();
 
