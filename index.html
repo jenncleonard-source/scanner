@@ -269,33 +269,11 @@
       } catch (_) {}
     }
 
-    function alertUploadFailure(message) {
+   function alertUploadFailure(message) {
   const warning = `NOT CONFIRMED — DO NOT DISCARD.\n\n${message}`;
 
   st.style.color = "#f87171";
   st.innerText = warning.replace("\n\n", " ");
-
-  try {
-    if (typeof navigator.vibrate === "function") {
-      navigator.vibrate([250, 100, 250]);
-    }
-  } catch (_) {}
-
-  // Beep only when this failure warning is shown.
-  try {
-    if (failureAudioContext && failureAudioContext.state === "running") {
-      const oscillator = failureAudioContext.createOscillator();
-      const gain = failureAudioContext.createGain();
-
-      oscillator.type = "square";
-      oscillator.frequency.value = 880;
-      gain.gain.value = 0.12;
-      oscillator.connect(gain);
-      gain.connect(failureAudioContext.destination);
-      oscillator.start();
-      oscillator.stop(failureAudioContext.currentTime + 0.35);
-    }
-  } catch (_) {}
 
   window.alert(warning);
 }
