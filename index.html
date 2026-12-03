@@ -198,8 +198,15 @@
   const ID = "AKfycbwFpnx8UK7BINLgUFsBZEAzh-jOlLmak44zB_Hiv1E_AsRKxC9qEgVyM1h0SHdilNpXcg";
   const URL_EP = "https://" + HOST + "/macros/s/" + ID + "/exec";
 
-  const worker = (new URLSearchParams(location.search).get("worker") || "General").trim();
-  document.getElementById("workerLabel").innerText = "Folder: " + worker;
+  const pageParams = new URLSearchParams(location.search);
+  const worker = (pageParams.get("worker") || "General").trim();
+
+// The token is in the URL fragment. This page reads it and includes it
+// in the POST body; the fragment itself is not sent as an HTTP request.
+const workerToken =
+  new URLSearchParams(location.hash.slice(1)).get("token") || "";
+
+document.getElementById("workerLabel").innerText = "Folder: " + worker;
 
   const form = document.getElementById("postForm");
   form.action = URL_EP;
@@ -381,35 +388,40 @@
     }
   });
 
-  function sendToDrive(payloadObj) {
-    return new Promise((resolve, reject) => {
-      if (waitRes) {
-        reject(new Error("Another upload is already awaiting confirmation."));
-        return;
+function sendToDrive(payloadObj) {
+  return new Promise((resolve, reject) => {
+    if (!workerToken) {
+      reject(new Error("This scanner link is missing its worker token."));
+      return;
+    }
+
+    if (waitRes) {
+      reject(new Error("Another upload is already awaiting confirmation."));
+      return;
+    }
+
+    if (!navigator.onLine) {
+      reject(new Error("No internet connection"));
+      return;
+    }
+
+    const requestId = payloadObj.requestId || makeRequestId();
+    const pending = { requestId, resolve, reject, timer: null };
+
+    waitRes = pending;
+    document.getElementById("fPayload").value =
+      JSON.stringify({ ...payloadObj, token: workerToken, requestId });
+
+    pending.timer = setTimeout(() => {
+      if (waitRes === pending) {
+        waitRes = null;
+        reject(new Error("Upload not confirmed. Keep this scan and retry."));
       }
+    }, 20000);
 
-      if (!navigator.onLine) {
-        reject(new Error("No internet connection"));
-        return;
-      }
-
-      const requestId = payloadObj.requestId || makeRequestId();
-      const pending = { requestId, resolve, reject, timer: null };
-
-      waitRes = pending;
-      document.getElementById("fPayload").value =
-        JSON.stringify({ ...payloadObj, requestId });
-
-      pending.timer = setTimeout(() => {
-        if (waitRes === pending) {
-          waitRes = null;
-          reject(new Error("Upload not confirmed. Keep this scan and retry."));
-        }
-      }, 20000);
-
-      form.submit();
-    });
-  }
+    form.submit();
+  });
+}
 
   function delay(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
