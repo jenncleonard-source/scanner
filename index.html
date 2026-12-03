@@ -99,6 +99,24 @@
       border: 1px solid #6b7280;
       text-decoration: none;
     }
+    /* Give invoice scanning more room for the live viewer */
+#scannerScreen.invoice-mode #noteInput {
+  display: none;
+}
+
+#scannerScreen.invoice-mode .cam-wrap {
+  width: min(100%, 47dvh);
+  max-height: 62dvh;
+  margin-bottom: 14px;
+}
+
+@media (max-height: 700px) {
+  #scannerScreen.invoice-mode .cam-wrap {
+    width: min(100%, 42dvh);
+    max-height: 54dvh;
+    margin-bottom: 10px;
+  }
+}
   </style>
 </head>
 <body>
