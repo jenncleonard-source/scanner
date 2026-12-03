@@ -72,6 +72,7 @@
     }
     .invoice-notice.is-visible{visibility:visible}
     #status{margin-top:4px;font-size:17px;font-weight:600;min-height:25px;color:#9ca3af;max-width:360px;flex:0 0 auto}
+
     @media(max-height:700px){
       body{padding-top:calc(18px + env(safe-area-inset-top));padding-bottom:calc(14px + env(safe-area-inset-bottom))}
       h1{font-size:26px}
@@ -84,43 +85,20 @@
       .hint-pill{font-size:12px}
       #status{margin-top:2px;min-height:20px;font-size:14px}
     }
-    /* Home screen adjustments */
-h1 {
-  font-size: 36px;
-}
 
-.sub {
-  margin-bottom: 38px;
-}
-
-#mainScreen .btn {
-  min-height: 88px;
-  font-size: 23px;
-}
-
-/* Keep the home screen comfortable on shorter displays */
-@media (max-height: 700px) {
-  h1 {
-    font-size: 30px;
-  }
-
-  #mainScreen .btn {
-    min-height: 66px;
-    font-size: 20px;
-  }
-}
     #mainScreen .btn {
-  margin-bottom: 14px;
-}
+      margin-bottom: 14px;
+    }
 
-#mainScreen .btn:last-child {
-  margin-bottom: 0;
-}
+    #mainScreen .btn:last-child {
+      margin-bottom: 0;
+    }
+
     #backBtn {
-  color: #f8fafc;
-  border: 1px solid #6b7280;
-  text-decoration: none;
-}
+      color: #f8fafc;
+      border: 1px solid #6b7280;
+      text-decoration: none;
+    }
   </style>
 </head>
 <body>
@@ -263,21 +241,21 @@ h1 {
     }
 
     window.addEventListener("message", event => {
-  const result = event.data;
+      const result = event.data;
 
-  if (!result || result.type !== "upload-result" || !waitRes) return;
-  if (result.requestId !== waitRes.requestId) return;
+      if (!result || result.type !== "upload-result" || !waitRes) return;
+      if (result.requestId !== waitRes.requestId) return;
 
-  const pending = waitRes;
-  waitRes = null;
-  clearTimeout(pending.timer);
+      const pending = waitRes;
+      waitRes = null;
+      clearTimeout(pending.timer);
 
-  if (result.ok) {
-    pending.resolve();
-  } else {
-    pending.reject(new Error(result.error || "Drive rejected the upload"));
-  }
-});
+      if (result.ok) {
+        pending.resolve();
+      } else {
+        pending.reject(new Error(result.error || "Drive rejected the upload"));
+      }
+    });
 
     fetch(URL_EP + "?worker=" + encodeURIComponent(worker))
       .then(response => response.text())
@@ -430,28 +408,28 @@ h1 {
     openReceiptBtn.onclick = () => openScanner("receipt");
     openInvoiceBtn.onclick = () => openScanner("invoice");
 
-   backBtn.onclick = () => {
-  if (mode === "invoice" && invoicePages.length > 0) {
-    const confirmedPages = invoiceSavedPages.size;
+    backBtn.onclick = () => {
+      if (mode === "invoice" && invoicePages.length > 0) {
+        const confirmedPages = invoiceSavedPages.size;
 
-    let message = "Image not uploaded. Are you sure you want to leave this screen?";
-    if (confirmedPages > 0) {
-      message =
-        `${confirmedPages} invoice page(s) were already confirmed as uploaded. ` +
-        "Leave and discard the remaining captured pages?";
-    }
+        let message = "Image not uploaded. Are you sure you want to leave this screen?";
+        if (confirmedPages > 0) {
+          message =
+            `${confirmedPages} invoice page(s) were already confirmed as uploaded. ` +
+            "Leave and discard the remaining captured pages?";
+        }
 
-    if (!window.confirm(message)) return;
-  } else if (pendingReceiptPayload) {
-    if (!window.confirm(
-      "This receipt upload is not confirmed. Are you sure you want to leave this screen?"
-    )) return;
-  }
+        if (!window.confirm(message)) return;
+      } else if (pendingReceiptPayload) {
+        if (!window.confirm(
+          "This receipt upload is not confirmed. Are you sure you want to leave this screen?"
+        )) return;
+      }
 
-  closeScanner();
-  st.style.color = "#9ca3af";
-  st.innerText = "Ready to scan";
-};
+      closeScanner();
+      st.style.color = "#9ca3af";
+      st.innerText = "Ready to scan";
+    };
 
     function showCapturedImage(image) {
       stopTracking();
