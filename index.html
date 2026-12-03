@@ -270,31 +270,38 @@
     }
 
     function alertUploadFailure(message) {
-      st.style.color = "#f87171";
-      st.innerText = `NOT CONFIRMED — DO NOT DISCARD. ${message}`;
+  const warning = `NOT CONFIRMED — DO NOT DISCARD.\n\n${message}`;
 
-      if ("vibrate" in navigator) {
-        navigator.vibrate([250, 100, 250]);
+  st.style.color = "#f87171";
+  st.innerText = warning.replace("\n\n", " ");
+
+  try {
+    if (typeof navigator.vibrate === "function") {
+      navigator.vibrate([250, 100, 250]);
+    }
+  } catch (_) {}
+
+  try {
+    if (failureAudioContext) {
+      if (failureAudioContext.state === "suspended") {
+        failureAudioContext.resume();
       }
 
-      try {
-        if (!failureAudioContext) return;
+      const oscillator = failureAudioContext.createOscillator();
+      const gain = failureAudioContext.createGain();
 
-        const oscillator = failureAudioContext.createOscillator();
-        const gain = failureAudioContext.createGain();
-
-        oscillator.type = "square";
-        oscillator.frequency.value = 880;
-        gain.gain.value = 0.12;
-        oscillator.connect(gain);
-        gain.connect(failureAudioContext.destination);
-        oscillator.start();
-
-        setTimeout(() => {
-          try { oscillator.stop(); } catch (_) {}
-        }, 350);
-      } catch (_) {}
+      oscillator.type = "square";
+      oscillator.frequency.value = 880;
+      gain.gain.value = 0.12;
+      oscillator.connect(gain);
+      gain.connect(failureAudioContext.destination);
+      oscillator.start();
+      oscillator.stop(failureAudioContext.currentTime + 0.35);
     }
+  } catch (_) {}
+
+  window.alert(warning);
+}
 
     window.addEventListener("message", event => {
       const result = event.data;
