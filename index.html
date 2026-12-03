@@ -116,6 +116,11 @@ h1 {
 #mainScreen .btn:last-child {
   margin-bottom: 0;
 }
+    #backBtn {
+  color: #f8fafc;
+  border: 1px solid #6b7280;
+  text-decoration: none;
+}
   </style>
 </head>
 <body>
@@ -425,16 +430,28 @@ h1 {
     openReceiptBtn.onclick = () => openScanner("receipt");
     openInvoiceBtn.onclick = () => openScanner("invoice");
 
-    backBtn.onclick = () => {
-      if (pendingReceiptPayload || invoicePages.length) {
-        alertUploadFailure("This scan is still on this screen. Save it before leaving.");
-        return;
-      }
+   backBtn.onclick = () => {
+  if (mode === "invoice" && invoicePages.length > 0) {
+    const confirmedPages = invoiceSavedPages.size;
 
-      closeScanner();
-      st.style.color = "#9ca3af";
-      st.innerText = "Ready to scan";
-    };
+    let message = "Image not uploaded. Are you sure you want to leave this screen?";
+    if (confirmedPages > 0) {
+      message =
+        `${confirmedPages} invoice page(s) were already confirmed as uploaded. ` +
+        "Leave and discard the remaining captured pages?";
+    }
+
+    if (!window.confirm(message)) return;
+  } else if (pendingReceiptPayload) {
+    if (!window.confirm(
+      "This receipt upload is not confirmed. Are you sure you want to leave this screen?"
+    )) return;
+  }
+
+  closeScanner();
+  st.style.color = "#9ca3af";
+  st.innerText = "Ready to scan";
+};
 
     function showCapturedImage(image) {
       stopTracking();
