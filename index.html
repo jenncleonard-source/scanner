@@ -120,6 +120,33 @@
         margin-bottom: 10px;
       }
     }
+    /* Compact receipt and invoice controls so the camera viewer has more room */
+#receiptControls .btn,
+#invoiceControls .btn {
+  min-height: 54px;
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+/* Let the scanner viewer use more screen space */
+#scannerScreen .cam-wrap {
+  width: min(100%, 47dvh);
+  max-height: 62dvh;
+}
+
+@media (max-height: 700px) {
+  #receiptControls .btn,
+  #invoiceControls .btn {
+    min-height: 46px;
+    font-size: 16px;
+    margin-bottom: 6px;
+  }
+
+  #scannerScreen .cam-wrap {
+    width: min(100%, 42dvh);
+    max-height: 54dvh;
+  }
+}
   </style>
 </head>
 <body>
