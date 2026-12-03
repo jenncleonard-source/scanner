@@ -226,21 +226,21 @@
     }
 
     window.addEventListener("message", event => {
-      const result = event.data;
-      if (event.source !== frame.contentWindow) return;
-      if (!result || result.type !== "upload-result" || !waitRes) return;
-      if (result.requestId !== waitRes.requestId) return;
+  const result = event.data;
 
-      const pending = waitRes;
-      waitRes = null;
-      clearTimeout(pending.timer);
+  if (!result || result.type !== "upload-result" || !waitRes) return;
+  if (result.requestId !== waitRes.requestId) return;
 
-      if (result.ok) {
-        pending.resolve();
-      } else {
-        pending.reject(new Error(result.error || "Drive rejected the upload"));
-      }
-    });
+  const pending = waitRes;
+  waitRes = null;
+  clearTimeout(pending.timer);
+
+  if (result.ok) {
+    pending.resolve();
+  } else {
+    pending.reject(new Error(result.error || "Drive rejected the upload"));
+  }
+});
 
     fetch(URL_EP + "?worker=" + encodeURIComponent(worker))
       .then(response => response.text())
