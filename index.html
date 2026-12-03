@@ -120,33 +120,34 @@
         margin-bottom: 10px;
       }
     }
+
     /* Compact receipt and invoice controls so the camera viewer has more room */
-#receiptControls .btn,
-#invoiceControls .btn {
-  min-height: 54px;
-  font-size: 18px;
-  margin-bottom: 8px;
-}
+    #receiptControls .btn,
+    #invoiceControls .btn {
+      min-height: 54px;
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
 
-/* Let the scanner viewer use more screen space */
-#scannerScreen .cam-wrap {
-  width: min(100%, 47dvh);
-  max-height: 62dvh;
-}
+    /* Let the scanner viewer use more screen space */
+    #scannerScreen .cam-wrap {
+      width: min(100%, 47dvh);
+      max-height: 62dvh;
+    }
 
-@media (max-height: 700px) {
-  #receiptControls .btn,
-  #invoiceControls .btn {
-    min-height: 46px;
-    font-size: 16px;
-    margin-bottom: 6px;
-  }
+    @media (max-height: 700px) {
+      #receiptControls .btn,
+      #invoiceControls .btn {
+        min-height: 46px;
+        font-size: 16px;
+        margin-bottom: 6px;
+      }
 
-  #scannerScreen .cam-wrap {
-    width: min(100%, 42dvh);
-    max-height: 54dvh;
-  }
-}
+      #scannerScreen .cam-wrap {
+        width: min(100%, 42dvh);
+        max-height: 54dvh;
+      }
+    }
   </style>
 </head>
 <body>
@@ -178,6 +179,7 @@
     <div id="invoiceControls" class="screen hidden">
       <div id="invoiceNotice" class="invoice-notice" aria-live="polite"></div>
       <button type="button" class="btn btn-page-add" id="snapPageBtn">📷 Capture Page 1</button>
+      <button type="button" class="btn btn-retake hidden" id="retakePageBtn">↻ Retake Page</button>
       <button type="button" class="btn btn-done btn-reserved-hidden" id="finishInvBtn">✓ Finish &amp; Save Invoice (1 Page)</button>
     </div>
 
@@ -214,6 +216,7 @@
     const saveReceiptBtn = document.getElementById("saveReceiptBtn");
     const retakeReceiptBtn = document.getElementById("retakeReceiptBtn");
     const snapPageBtn = document.getElementById("snapPageBtn");
+    const retakePageBtn = document.getElementById("retakePageBtn");
     const finishInvBtn = document.getElementById("finishInvBtn");
     const invoiceNotice = document.getElementById("invoiceNotice");
     const backBtn = document.getElementById("backBtn");
@@ -384,6 +387,7 @@
       } else {
         receiptControls.classList.add("hidden");
         invoiceControls.classList.remove("hidden");
+        retakePageBtn.classList.add("hidden");
 
         snapPageBtn.classList.remove("btn-inv");
         snapPageBtn.classList.remove("btn-done");
@@ -464,6 +468,7 @@
       invoiceNotice.textContent = "";
       invoiceNotice.classList.remove("is-visible");
       finishInvBtn.classList.add("btn-reserved-hidden");
+      retakePageBtn.classList.add("hidden");
       scannerScreen.classList.remove("invoice-mode");
       noteInput.value = "";
       capturePreview.src = "";
@@ -807,6 +812,7 @@
           invoicePages.push(image);
           invoiceRequestIds.push(makeRequestId());
           showCapturedImage(image);
+          retakePageBtn.classList.remove("hidden");
 
           const count = invoicePages.length;
 
@@ -824,10 +830,11 @@
             `✓ Finish & Save Invoice (${count} ${count === 1 ? "Page" : "Pages"})`;
 
           invoiceNotice.textContent =
-            `Page ${count} captured. Tap Capture Next Page or Finish.`;
+            `Page ${count} captured. Retake it, capture the next page, or finish.`;
           invoiceNotice.classList.add("is-visible");
           st.innerText = "";
         } else {
+          retakePageBtn.classList.add("hidden");
           showLiveCamera();
 
           snapPageBtn.classList.remove("btn-inv");
@@ -843,12 +850,49 @@
       }
     };
 
+    retakePageBtn.onclick = () => {
+      if (!invoicePages.length) return;
+
+      const lastPageIndex = invoicePages.length - 1;
+
+      if (invoiceSavedPages.has(lastPageIndex)) {
+        st.style.color = "#f87171";
+        st.innerText = "That page is already confirmed as uploaded and cannot be retaken.";
+        return;
+      }
+
+      invoicePages.pop();
+      invoiceRequestIds.pop();
+      invoiceSavedPages.delete(lastPageIndex);
+
+      retakePageBtn.classList.add("hidden");
+      showLiveCamera();
+
+      const remaining = invoicePages.length;
+      snapPageBtn.innerText = `📷 Capture Page ${remaining + 1}`;
+      st.style.color = "#9ca3af";
+      st.innerText = `Align Page ${remaining + 1} of invoice`;
+
+      if (remaining === 0) {
+        finishInvBtn.classList.add("btn-reserved-hidden");
+        invoiceNotice.textContent = "";
+        invoiceNotice.classList.remove("is-visible");
+      } else {
+        finishInvBtn.innerText =
+          `✓ Finish & Save Invoice (${remaining} ${remaining === 1 ? "Page" : "Pages"})`;
+        invoiceNotice.textContent =
+          `${remaining} page${remaining === 1 ? "" : "s"} captured. Capture the next page or finish.`;
+        invoiceNotice.classList.add("is-visible");
+      }
+    };
+
     finishInvBtn.onclick = async () => {
       if (!invoicePages.length) return;
 
       unlockFailureAudio();
       finishInvBtn.classList.add("busy");
       snapPageBtn.classList.add("busy");
+      retakePageBtn.classList.add("busy");
 
       const total = invoicePages.length;
       const invNum = localInvCounter;
@@ -885,6 +929,7 @@
       } finally {
         finishInvBtn.classList.remove("busy");
         snapPageBtn.classList.remove("busy");
+        retakePageBtn.classList.remove("busy");
       }
     };
   </script>
