@@ -203,11 +203,12 @@
 
 // The token is in the URL fragment. This page reads it and includes it
 // in the POST body; the fragment itself is not sent as an HTTP request.
+const pageParams = new URLSearchParams(location.search);
+const worker = (pageParams.get("worker") || "General").trim();
 const workerToken =
   new URLSearchParams(location.hash.slice(1)).get("token") || "";
 
 document.getElementById("workerLabel").innerText = "Folder: " + worker;
-
   const form = document.getElementById("postForm");
   form.action = URL_EP;
 
