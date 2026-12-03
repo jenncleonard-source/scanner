@@ -84,6 +84,31 @@
       .hint-pill{font-size:12px}
       #status{margin-top:2px;min-height:20px;font-size:14px}
     }
+    /* Home screen adjustments */
+h1 {
+  font-size: 36px;
+}
+
+.sub {
+  margin-bottom: 38px;
+}
+
+#mainScreen .btn {
+  min-height: 88px;
+  font-size: 23px;
+}
+
+/* Keep the home screen comfortable on shorter displays */
+@media (max-height: 700px) {
+  h1 {
+    font-size: 30px;
+  }
+
+  #mainScreen .btn {
+    min-height: 66px;
+    font-size: 20px;
+  }
+}
   </style>
 </head>
 <body>
