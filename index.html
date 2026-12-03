@@ -34,6 +34,7 @@
     .btn-page-add{background:#d4af7a;color:#141517;border:2px solid #d4af7a;box-shadow:0 6px 16px rgba(212,175,122,.25)}
     .btn-finish-outline{background:transparent;color:#16a34a;border:2px solid #16a34a;box-shadow:none}
     .btn-cancel{background:transparent;color:#9ca3af;min-height:44px;font-size:17px;font-weight:600;box-shadow:none;margin-top:2px;text-decoration:underline}
+    .btn-retake{background:#262930;color:#f8fafc;border:1px solid #6b7280;box-shadow:none;min-height:54px;font-size:18px}
     .btn.busy{background:#3f4451!important;color:#9ca3af!important;border-color:#3f4451!important;pointer-events:none;box-shadow:none!important}
     .cam-wrap{
       position:relative;
@@ -81,6 +82,7 @@
       .btn{min-height:58px;font-size:19px;margin-bottom:7px}
       .btn-done,.btn-finish-outline{min-height:50px}
       .btn-cancel{min-height:36px;font-size:15px}
+      .btn-retake{min-height:44px;font-size:16px}
       .cam-wrap{width:min(100%,38dvh);max-height:49dvh;min-height:100px;margin-bottom:13px}
       .hint-pill{font-size:12px}
       #status{margin-top:2px;min-height:20px;font-size:14px}
@@ -99,24 +101,25 @@
       border: 1px solid #6b7280;
       text-decoration: none;
     }
+
     /* Give invoice scanning more room for the live viewer */
-#scannerScreen.invoice-mode #noteInput {
-  display: none;
-}
+    #scannerScreen.invoice-mode #noteInput {
+      display: none;
+    }
 
-#scannerScreen.invoice-mode .cam-wrap {
-  width: min(100%, 47dvh);
-  max-height: 62dvh;
-  margin-bottom: 14px;
-}
+    #scannerScreen.invoice-mode .cam-wrap {
+      width: min(100%, 47dvh);
+      max-height: 62dvh;
+      margin-bottom: 14px;
+    }
 
-@media (max-height: 700px) {
-  #scannerScreen.invoice-mode .cam-wrap {
-    width: min(100%, 42dvh);
-    max-height: 54dvh;
-    margin-bottom: 10px;
-  }
-}
+    @media (max-height: 700px) {
+      #scannerScreen.invoice-mode .cam-wrap {
+        width: min(100%, 42dvh);
+        max-height: 54dvh;
+        margin-bottom: 10px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -140,7 +143,9 @@
     <input type="text" id="noteInput" class="note-input" placeholder="Optional note (e.g. Lunch for guys)" maxlength="60">
 
     <div id="receiptControls" class="screen hidden">
-      <button type="button" class="btn" id="snapReceiptBtn">📷 Capture &amp; Save Receipt</button>
+      <button type="button" class="btn" id="snapReceiptBtn">📷 Capture Receipt</button>
+      <button type="button" class="btn btn-done hidden" id="saveReceiptBtn">✓ Save Receipt to Drive</button>
+      <button type="button" class="btn btn-retake hidden" id="retakeReceiptBtn">↻ Retake Receipt</button>
     </div>
 
     <div id="invoiceControls" class="screen hidden">
@@ -179,6 +184,8 @@
     const openReceiptBtn = document.getElementById("openReceiptBtn");
     const openInvoiceBtn = document.getElementById("openInvoiceBtn");
     const snapReceiptBtn = document.getElementById("snapReceiptBtn");
+    const saveReceiptBtn = document.getElementById("saveReceiptBtn");
+    const retakeReceiptBtn = document.getElementById("retakeReceiptBtn");
     const snapPageBtn = document.getElementById("snapPageBtn");
     const finishInvBtn = document.getElementById("finishInvBtn");
     const invoiceNotice = document.getElementById("invoiceNotice");
@@ -203,6 +210,7 @@
     let invoiceRequestIds = [];
     let invoiceSavedPages = new Set();
     let pendingReceiptPayload = null;
+    let receiptUploadAttempted = false;
     let localInvCounter = 1;
     let waitRes = null;
     let mediaStream = null;
@@ -312,6 +320,14 @@
       return new Promise(resolve => setTimeout(resolve, ms));
     }
 
+    function resetReceiptControls() {
+      snapReceiptBtn.classList.remove("hidden");
+      saveReceiptBtn.classList.add("hidden");
+      retakeReceiptBtn.classList.add("hidden");
+      saveReceiptBtn.innerText = "✓ Save Receipt to Drive";
+      snapReceiptBtn.innerText = "📷 Capture Receipt";
+    }
+
     async function openScanner(selectedMode) {
       mode = selectedMode;
       scannerScreen.classList.toggle("invoice-mode", mode === "invoice");
@@ -319,6 +335,7 @@
       invoiceRequestIds = [];
       invoiceSavedPages = new Set();
       pendingReceiptPayload = null;
+      receiptUploadAttempted = false;
       boundsHistory = [];
       box = { l: 0.1, t: 0.1, r: 0.9, b: 0.9, locked: false, lost: 0 };
       noteInput.value = "";
@@ -334,7 +351,7 @@
       if (mode === "receipt") {
         receiptControls.classList.remove("hidden");
         invoiceControls.classList.add("hidden");
-        snapReceiptBtn.innerText = "📷 Capture & Save Receipt";
+        resetReceiptControls();
         st.style.color = "#9ca3af";
         st.innerText = "Align receipt and tap Capture";
       } else {
@@ -373,16 +390,16 @@
           audio: false
         });
 
-       video.srcObject = mediaStream;
+        video.srcObject = mediaStream;
 
-try {
-  await video.play();
-  if (mediaStream && !animId) {
-    animId = requestAnimationFrame(trackLoop);
-  }
-} catch (error) {
-  throw new Error("Camera opened but video could not start: " + error.message);
-}
+        try {
+          await video.play();
+          if (mediaStream && !animId) {
+            animId = requestAnimationFrame(trackLoop);
+          }
+        } catch (error) {
+          throw new Error("Camera opened but video could not start: " + error.message);
+        }
       } catch (error) {
         st.style.color = "#f87171";
         st.innerText = "Camera error: " + (error.message || error);
@@ -415,6 +432,7 @@ try {
       invoiceRequestIds = [];
       invoiceSavedPages = new Set();
       pendingReceiptPayload = null;
+      receiptUploadAttempted = false;
       boundsHistory = [];
       invoiceNotice.textContent = "";
       invoiceNotice.classList.remove("is-visible");
@@ -445,9 +463,11 @@ try {
 
         if (!window.confirm(message)) return;
       } else if (pendingReceiptPayload) {
-        if (!window.confirm(
-          "This receipt upload is not confirmed. Are you sure you want to leave this screen?"
-        )) return;
+        const message = receiptUploadAttempted
+          ? "Receipt upload is not confirmed. Are you sure you want to leave and discard this scan?"
+          : "Receipt has not been uploaded. Are you sure you want to leave and discard this captured image?";
+
+        if (!window.confirm(message)) return;
       }
 
       closeScanner();
@@ -686,42 +706,71 @@ try {
       return out.toDataURL("image/jpeg", 0.72);
     }
 
-    snapReceiptBtn.onclick = async () => {
+    snapReceiptBtn.onclick = () => {
+      try {
+        const image = captureLiveFrame();
+
+        pendingReceiptPayload = {
+          worker,
+          type: "receipt",
+          image,
+          requestId: makeRequestId()
+        };
+        receiptUploadAttempted = false;
+
+        showCapturedImage(image);
+        snapReceiptBtn.classList.add("hidden");
+        saveReceiptBtn.classList.remove("hidden");
+        retakeReceiptBtn.classList.remove("hidden");
+
+        st.style.color = "#9ca3af";
+        st.innerText = "Review the image and add an optional note, then save.";
+      } catch (error) {
+        alertUploadFailure(error.message || "Could not capture receipt.");
+      }
+    };
+
+    saveReceiptBtn.onclick = async () => {
+      if (!pendingReceiptPayload) return;
+
       unlockFailureAudio();
-      snapReceiptBtn.classList.add("busy");
+      saveReceiptBtn.classList.add("busy");
+      retakeReceiptBtn.classList.add("busy");
+      receiptUploadAttempted = true;
+
+      pendingReceiptPayload.note = noteInput.value.trim();
       st.style.color = "#f59e0b";
       st.innerText = "Uploading receipt — wait for confirmation...";
 
       try {
-        if (!pendingReceiptPayload) {
-          const image = captureLiveFrame();
-          showCapturedImage(image);
-          pendingReceiptPayload = {
-            worker,
-            type: "receipt",
-            note: noteInput.value.trim(),
-            image,
-            requestId: makeRequestId()
-          };
-        }
-
         await sendToDrive(pendingReceiptPayload);
 
         pendingReceiptPayload = null;
+        receiptUploadAttempted = false;
         noteInput.value = "";
         st.style.color = "#4ade80";
         st.innerText = "✓ Receipt saved to Drive";
         await delay(1200);
 
         showLiveCamera();
-        snapReceiptBtn.innerText = "📷 Capture & Save Receipt";
+        resetReceiptControls();
         st.innerText = "Ready for the next receipt.";
       } catch (error) {
         alertUploadFailure(error.message || "Receipt upload failed.");
-        snapReceiptBtn.innerText = "↻ Retry Save Receipt";
+        saveReceiptBtn.innerText = "↻ Retry Save Receipt";
       } finally {
-        snapReceiptBtn.classList.remove("busy");
+        saveReceiptBtn.classList.remove("busy");
+        retakeReceiptBtn.classList.remove("busy");
       }
+    };
+
+    retakeReceiptBtn.onclick = () => {
+      pendingReceiptPayload = null;
+      receiptUploadAttempted = false;
+      showLiveCamera();
+      resetReceiptControls();
+      st.style.color = "#9ca3af";
+      st.innerText = "Align receipt and tap Capture";
     };
 
     snapPageBtn.onclick = () => {
