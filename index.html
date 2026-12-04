@@ -680,72 +680,7 @@
       animId = requestAnimationFrame(trackLoop);
     }
 
-        let openCvLoadPromise = null;
-
-    function loadOpenCv() {
-      if (window.cv && window.cv.Mat) {
-        return Promise.resolve(window.cv);
-      }
-
-      if (openCvLoadPromise) return openCvLoadPromise;
-
-      openCvLoadPromise = new Promise((resolve, reject) => {
-        const script = document.createElement("script");
-        script.src = "https://docs.opencv.org/4.10.0/opencv.js";
-        script.async = true;
-
-        let finished = false;
-
-        const timeout = setTimeout(() => {
-          finish(new Error("Page-corner detection timed out."));
-        }, 20000);
-
-        const poll = setInterval(() => {
-          if (window.cv && window.cv.Mat) {
-            finish(null, window.cv);
-          }
-        }, 100);
-
-        function finish(error, cv) {
-          if (finished) return;
-          finished = true;
-          clearTimeout(timeout);
-          clearInterval(poll);
-
-          if (error) {
-            openCvLoadPromise = null;
-            reject(error);
-          } else {
-            resolve(cv);
-          }
-        }
-
-        script.onerror = () => {
-          finish(new Error("Page-corner detection could not load."));
-        };
-
-        document.head.appendChild(script);
-      });
-
-      return openCvLoadPromise;
-    }
-
-    function orderCorners(points) {
-      const bySum = [...points].sort((a, b) => (a.x + a.y) - (b.x + b.y));
-      const byDifference = [...points].sort((a, b) => (a.x - a.y) - (b.x - b.y));
-
-      return {
-        topLeft: bySum[0],
-        bottomRight: bySum[3],
-        bottomLeft: byDifference[0],
-        topRight: byDifference[3]
-      };
-    }
-
-    async function correctDocumentPerspective(imageDataUrl) {
-      const cv = await loadOpenCv();
-
-      const image = await new Promise((resolve, reject) => {
+        const image = await new Promise((resolve, reject) => {
         const img = new Image();
         img.onload = () => resolve(img);
         img.onerror = () => reject(new Error("Could not read the captured image."));
@@ -883,7 +818,7 @@
       }
     }
     
-       async function captureLiveFrame() {
+    function captureLiveFrame() {
       const vw = video.videoWidth;
       const vh = video.videoHeight;
       if (!vw || !vh) throw new Error("Camera not ready yet");
@@ -919,6 +854,9 @@
         finalX, finalY, finalW, finalH,
         0, 0, outW, outH
       );
+
+      return out.toDataURL("image/jpeg", 0.88);
+    }
 
       const originalImage = out.toDataURL("image/jpeg", 0.88);
 
