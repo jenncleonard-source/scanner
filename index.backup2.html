@@ -193,7 +193,8 @@
     <input type="hidden" name="payload" id="fPayload">
   </form>
 
- <script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script>
   const HOST = "script.google.com";
   const ID = "AKfycbwFpnx8UK7BINLgUFsBZEAzh-jOlLmak44zB_Hiv1E_AsRKxC9qEgVyM1h0SHdilNpXcg";
   const URL_EP = "https://" + HOST + "/macros/s/" + ID + "/exec";
@@ -419,6 +420,43 @@ function sendToDrive(payloadObj) {
   });
 }
 
+async function createInvoicePdfDataUrl(pages) {
+  const jsPDF = window.jspdf && window.jspdf.jsPDF;
+  if (!jsPDF) {
+    throw new Error("PDF support did not load. Check your internet connection and reload.");
+  }
+
+  let pdf;
+
+  for (let i = 0; i < pages.length; i++) {
+    const image = await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error(`Could not prepare invoice page ${i + 1}.`));
+      img.src = pages[i];
+    });
+
+    const width = image.naturalWidth;
+    const height = image.naturalHeight;
+    const orientation = width >= height ? "landscape" : "portrait";
+
+    if (i === 0) {
+      pdf = new jsPDF({
+        orientation,
+        unit: "px",
+        format: [width, height],
+        compress: true
+      });
+    } else {
+      pdf.addPage([width, height], orientation);
+    }
+
+    pdf.addImage(pages[i], "JPEG", 0, 0, width, height);
+  }
+
+  return pdf.output("datauristring");
+}
+   
   function delay(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
   }
@@ -1007,7 +1045,7 @@ function sendToDrive(payloadObj) {
     }
   };
 
-  finishInvBtn.onclick = async () => {
+    finishInvBtn.onclick = async () => {
     if (!invoicePages.length || uploadInProgress) return;
 
     uploadInProgress = true;
@@ -1018,57 +1056,40 @@ function sendToDrive(payloadObj) {
     const total = invoicePages.length;
     const currentInvoiceId = invoiceId;
     const note = noteInput.value.trim();
-    let confirmedInvoiceNum = null;
 
     try {
       await persistPendingScan();
-    } catch (error) {
-      reportLocalSaveProblem(error);
-    }
 
-    try {
-      for (let i = 0; i < total; i++) {
-        if (invoiceSavedPages.has(i)) continue;
+      st.style.color = "#f59e0b";
+      st.innerText = `Preparing ${total}-page invoice PDF...`;
 
-        const letter = String.fromCharCode(65 + i);
-        st.style.color = "#f59e0b";
-        st.innerText =
-          `Uploading invoice page ${letter} (${i + 1} of ${total}) — wait for confirmation...`;
+      const pdfDataUrl = await createInvoicePdfDataUrl(invoicePages);
 
-        const result = await sendToDrive({
-          worker,
-          type: "invoice",
-          invoiceId: currentInvoiceId,
-          pageLetter: letter,
-          note,
-          image: invoicePages[i],
-          requestId: invoiceRequestIds[i]
-        });
+      st.innerText = "Uploading invoice PDF — wait for confirmation...";
 
-        if (result.invoiceNum) confirmedInvoiceNum = result.invoiceNum;
-        invoiceSavedPages.add(i);
-
-        try {
-          await persistPendingScan();
-        } catch (error) {
-          reportLocalSaveProblem(error);
-        }
-      }
+      const result = await sendToDrive({
+        worker,
+        type: "invoice",
+        invoiceId: currentInvoiceId,
+        note,
+        image: pdfDataUrl,
+        requestId: makeRequestId()
+      });
 
       await clearPersistedScan();
       noteInput.value = "";
       closeScanner();
       st.style.color = "#4ade80";
-      st.innerText = confirmedInvoiceNum
-        ? `✓ Saved invoice${confirmedInvoiceNum} (${total} ${total === 1 ? "page" : "pages"})!`
-        : `✓ Invoice saved (${total} ${total === 1 ? "page" : "pages"})!`;
+      st.innerText = result.invoiceNum
+        ? `✓ Saved invoice ${result.invoiceNum} (${total} pages)!`
+        : `✓ Invoice PDF saved (${total} pages)!`;
     } catch (error) {
       try {
         await persistPendingScan();
       } catch (storageError) {
         console.error("Could not preserve invoice locally:", storageError);
       }
-      alertUploadFailure(error.message || "Invoice upload failed.");
+      alertUploadFailure(error.message || "Invoice PDF upload failed.");
     } finally {
       uploadInProgress = false;
       finishInvBtn.classList.remove("busy");
