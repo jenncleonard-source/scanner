@@ -193,6 +193,8 @@
     <input type="hidden" name="payload" id="fPayload">
   </form>
 
+ <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
  <script>
   const HOST = "script.google.com";
   const ID = "AKfycbwFpnx8UK7BINLgUFsBZEAzh-jOlLmak44zB_Hiv1E_AsRKxC9qEgVyM1h0SHdilNpXcg";
@@ -419,6 +421,43 @@ function sendToDrive(payloadObj) {
   });
 }
 
+async function createInvoicePdfDataUrl(pages) {
+  const jsPDF = window.jspdf && window.jspdf.jsPDF;
+  if (!jsPDF) {
+    throw new Error("PDF support did not load. Check your internet connection and reload.");
+  }
+
+  let pdf;
+
+  for (let i = 0; i < pages.length; i++) {
+    const image = await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error(`Could not prepare invoice page ${i + 1}.`));
+      img.src = pages[i];
+    });
+
+    const width = image.naturalWidth;
+    const height = image.naturalHeight;
+    const orientation = width >= height ? "landscape" : "portrait";
+
+    if (i === 0) {
+      pdf = new jsPDF({
+        orientation,
+        unit: "px",
+        format: [width, height],
+        compress: true
+      });
+    } else {
+      pdf.addPage([width, height], orientation);
+    }
+
+    pdf.addImage(pages[i], "JPEG", 0, 0, width, height);
+  }
+
+  return pdf.output("datauristring");
+}
+   
   function delay(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
   }
