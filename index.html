@@ -680,8 +680,212 @@
       animId = requestAnimationFrame(trackLoop);
     }
 
-    function captureLiveFrame() {
-      const vw = video.videoWidth, vh = video.videoHeight;
+        let openCvLoadPromise = null;
+
+    function loadOpenCv() {
+      if (window.cv && window.cv.Mat) {
+        return Promise.resolve(window.cv);
+      }
+
+      if (openCvLoadPromise) return openCvLoadPromise;
+
+      openCvLoadPromise = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://docs.opencv.org/4.10.0/opencv.js";
+        script.async = true;
+
+        let finished = false;
+
+        const timeout = setTimeout(() => {
+          finish(new Error("Page-corner detection timed out."));
+        }, 20000);
+
+        const poll = setInterval(() => {
+          if (window.cv && window.cv.Mat) {
+            finish(null, window.cv);
+          }
+        }, 100);
+
+        function finish(error, cv) {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timeout);
+          clearInterval(poll);
+
+          if (error) {
+            openCvLoadPromise = null;
+            reject(error);
+          } else {
+            resolve(cv);
+          }
+        }
+
+        script.onerror = () => {
+          finish(new Error("Page-corner detection could not load."));
+        };
+
+        document.head.appendChild(script);
+      });
+
+      return openCvLoadPromise;
+    }
+
+    function orderCorners(points) {
+      const bySum = [...points].sort((a, b) => (a.x + a.y) - (b.x + b.y));
+      const byDifference = [...points].sort((a, b) => (a.x - a.y) - (b.x - b.y));
+
+      return {
+        topLeft: bySum[0],
+        bottomRight: bySum[3],
+        bottomLeft: byDifference[0],
+        topRight: byDifference[3]
+      };
+    }
+
+    async function correctDocumentPerspective(imageDataUrl) {
+      const cv = await loadOpenCv();
+
+      const image = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error("Could not read the captured image."));
+        img.src = imageDataUrl;
+      });
+
+      let src;
+      let gray;
+      let blurred;
+      let edges;
+      let contours;
+      let hierarchy;
+      let sourcePoints;
+      let destinationPoints;
+      let transform;
+      let corrected;
+
+      try {
+        src = cv.imread(image);
+        gray = new cv.Mat();
+        blurred = new cv.Mat();
+        edges = new cv.Mat();
+        contours = new cv.MatVector();
+        hierarchy = new cv.Mat();
+
+        cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+        cv.GaussianBlur(gray, blurred, new cv.Size(5, 5), 0);
+        cv.Canny(blurred, edges, 50, 150);
+        cv.findContours(
+          edges,
+          contours,
+          hierarchy,
+          cv.RETR_LIST,
+          cv.CHAIN_APPROX_SIMPLE
+        );
+
+        let bestPoints = null;
+        let bestArea = 0;
+        const imageArea = src.cols * src.rows;
+
+        for (let i = 0; i < contours.size(); i++) {
+          const contour = contours.get(i);
+          const perimeter = cv.arcLength(contour, true);
+          const approx = new cv.Mat();
+
+          cv.approxPolyDP(contour, approx, 0.02 * perimeter, true);
+
+          if (
+            approx.rows === 4 &&
+            cv.isContourConvex(approx)
+          ) {
+            const area = Math.abs(cv.contourArea(approx));
+            const areaRatio = area / imageArea;
+
+            // Ignore small details and contours that are effectively the
+            // entire image. Keep the largest plausible document outline.
+            if (areaRatio > 0.15 && areaRatio < 0.98 && area > bestArea) {
+              const values = approx.data32S;
+              bestPoints = [
+                { x: values[0], y: values[1] },
+                { x: values[2], y: values[3] },
+                { x: values[4], y: values[5] },
+                { x: values[6], y: values[7] }
+              ];
+              bestArea = area;
+            }
+          }
+
+          approx.delete();
+        }
+
+        // If the page outline isn't clear, preserve the original capture.
+        if (!bestPoints) return imageDataUrl;
+
+        const corners = orderCorners(bestPoints);
+        const distance = (a, b) =>
+          Math.hypot(b.x - a.x, b.y - a.y);
+
+        const width = Math.round(Math.max(
+          distance(corners.bottomLeft, corners.bottomRight),
+          distance(corners.topLeft, corners.topRight)
+        ));
+
+        const height = Math.round(Math.max(
+          distance(corners.topLeft, corners.bottomLeft),
+          distance(corners.topRight, corners.bottomRight)
+        ));
+
+        if (width < 100 || height < 100) return imageDataUrl;
+
+        sourcePoints = cv.matFromArray(4, 1, cv.CV_32FC2, [
+          corners.topLeft.x, corners.topLeft.y,
+          corners.topRight.x, corners.topRight.y,
+          corners.bottomRight.x, corners.bottomRight.y,
+          corners.bottomLeft.x, corners.bottomLeft.y
+        ]);
+
+        destinationPoints = cv.matFromArray(4, 1, cv.CV_32FC2, [
+          0, 0,
+          width - 1, 0,
+          width - 1, height - 1,
+          0, height - 1
+        ]);
+
+        transform = cv.getPerspectiveTransform(
+          sourcePoints,
+          destinationPoints
+        );
+
+        corrected = new cv.Mat();
+        cv.warpPerspective(
+          src,
+          corrected,
+          transform,
+          new cv.Size(width, height),
+          cv.INTER_CUBIC,
+          cv.BORDER_CONSTANT,
+          new cv.Scalar(255, 255, 255, 255)
+        );
+
+        const output = document.createElement("canvas");
+        cv.imshow(output, corrected);
+        return output.toDataURL("image/jpeg", 0.92);
+      } finally {
+        if (corrected) corrected.delete();
+        if (transform) transform.delete();
+        if (destinationPoints) destinationPoints.delete();
+        if (sourcePoints) sourcePoints.delete();
+        if (hierarchy) hierarchy.delete();
+        if (contours) contours.delete();
+        if (edges) edges.delete();
+        if (blurred) blurred.delete();
+        if (gray) gray.delete();
+        if (src) src.delete();
+      }
+    }
+    
+       async function captureLiveFrame() {
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
       if (!vw || !vh) throw new Error("Camera not ready yet");
 
       const { sx, sy, sw, sh } = getCoverCrop(vw, vh);
@@ -689,6 +893,7 @@
       const cropT = box.locked ? box.t : 0;
       const cropW = box.locked ? box.r - box.l : 1;
       const cropH = box.locked ? box.b - box.t : 1;
+
       const finalX = sx + cropL * sw;
       const finalY = sy + cropT * sh;
       const finalW = cropW * sw;
@@ -709,13 +914,34 @@
       const out = document.createElement("canvas");
       out.width = outW;
       out.height = outH;
-      out.getContext("2d").drawImage(video, finalX, finalY, finalW, finalH, 0, 0, outW, outH);
-      return out.toDataURL("image/jpeg", 0.88);
-    }
+      out.getContext("2d").drawImage(
+        video,
+        finalX, finalY, finalW, finalH,
+        0, 0, outW, outH
+      );
 
+      const originalImage = out.toDataURL("image/jpeg", 0.88);
+
+      try {
+        camHint.innerText = "Checking page corners...";
+        const correctedImage =
+          await correctDocumentPerspective(originalImage);
+
+        camHint.innerText = correctedImage === originalImage
+          ? "Corners not clear • Kept original"
+          : "Page straightened • Review image";
+
+        return correctedImage;
+      } catch (error) {
+        console.warn("Perspective correction was skipped:", error);
+        camHint.innerText = "Kept original capture";
+        return originalImage;
+      }
+    }
+    
     snapReceiptBtn.onclick = async () => {
       try {
-        const image = captureLiveFrame();
+        const image = await captureLiveFrame();
         pendingReceiptPayload = {
           worker, type: "receipt", image, requestId: makeRequestId()
         };
@@ -799,7 +1025,7 @@
     snapPageBtn.onclick = async () => {
       try {
         if (capturePreview.classList.contains("hidden")) {
-          const image = captureLiveFrame();
+          const image = await captureLiveFrame();
           invoicePages.push(image);
           invoiceRequestIds.push(makeRequestId());
           showCapturedImage(image);
