@@ -789,11 +789,12 @@
     snapReceiptBtn.onclick = async () => {
       try {
         const image = captureLiveFrame();
+        const pdfDataUrl = await createReceiptPdfDataUrl(image);
 
         pendingReceiptPayload = {
           worker,
           type: "receipt",
-          image,
+          image: pdfDataUrl,
           requestId: makeRequestId()
         };
         receiptUploadAttempted = false;
