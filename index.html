@@ -1045,7 +1045,7 @@ async function createInvoicePdfDataUrl(pages) {
     }
   };
 
-  finishInvBtn.onclick = async () => {
+    finishInvBtn.onclick = async () => {
     if (!invoicePages.length || uploadInProgress) return;
 
     uploadInProgress = true;
@@ -1056,57 +1056,40 @@ async function createInvoicePdfDataUrl(pages) {
     const total = invoicePages.length;
     const currentInvoiceId = invoiceId;
     const note = noteInput.value.trim();
-    let confirmedInvoiceNum = null;
 
     try {
       await persistPendingScan();
-    } catch (error) {
-      reportLocalSaveProblem(error);
-    }
 
-    try {
-      for (let i = 0; i < total; i++) {
-        if (invoiceSavedPages.has(i)) continue;
+      st.style.color = "#f59e0b";
+      st.innerText = `Preparing ${total}-page invoice PDF...`;
 
-        const letter = String.fromCharCode(65 + i);
-        st.style.color = "#f59e0b";
-        st.innerText =
-          `Uploading invoice page ${letter} (${i + 1} of ${total}) — wait for confirmation...`;
+      const pdfDataUrl = await createInvoicePdfDataUrl(invoicePages);
 
-        const result = await sendToDrive({
-          worker,
-          type: "invoice",
-          invoiceId: currentInvoiceId,
-          pageLetter: letter,
-          note,
-          image: invoicePages[i],
-          requestId: invoiceRequestIds[i]
-        });
+      st.innerText = "Uploading invoice PDF — wait for confirmation...";
 
-        if (result.invoiceNum) confirmedInvoiceNum = result.invoiceNum;
-        invoiceSavedPages.add(i);
-
-        try {
-          await persistPendingScan();
-        } catch (error) {
-          reportLocalSaveProblem(error);
-        }
-      }
+      const result = await sendToDrive({
+        worker,
+        type: "invoice",
+        invoiceId: currentInvoiceId,
+        note,
+        image: pdfDataUrl,
+        requestId: makeRequestId()
+      });
 
       await clearPersistedScan();
       noteInput.value = "";
       closeScanner();
       st.style.color = "#4ade80";
-      st.innerText = confirmedInvoiceNum
-        ? `✓ Saved invoice${confirmedInvoiceNum} (${total} ${total === 1 ? "page" : "pages"})!`
-        : `✓ Invoice saved (${total} ${total === 1 ? "page" : "pages"})!`;
+      st.innerText = result.invoiceNum
+        ? `✓ Saved invoice ${result.invoiceNum} (${total} pages)!`
+        : `✓ Invoice PDF saved (${total} pages)!`;
     } catch (error) {
       try {
         await persistPendingScan();
       } catch (storageError) {
         console.error("Could not preserve invoice locally:", storageError);
       }
-      alertUploadFailure(error.message || "Invoice upload failed.");
+      alertUploadFailure(error.message || "Invoice PDF upload failed.");
     } finally {
       uploadInProgress = false;
       finishInvBtn.classList.remove("busy");
