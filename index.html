@@ -334,6 +334,34 @@
       });
     }
 
+async function createReceiptPdfDataUrl(imageDataUrl) {
+  const jsPDF = window.jspdf && window.jspdf.jsPDF;
+  if (!jsPDF) {
+    throw new Error("PDF support did not load. Check your internet connection and reload.");
+  }
+
+  const image = await new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Could not prepare the receipt PDF."));
+    img.src = imageDataUrl;
+  });
+
+  const width = image.naturalWidth;
+  const height = image.naturalHeight;
+  const orientation = width >= height ? "landscape" : "portrait";
+
+  const pdf = new jsPDF({
+    orientation,
+    unit: "px",
+    format: [width, height],
+    compress: true
+  });
+
+  pdf.addImage(imageDataUrl, "JPEG", 0, 0, width, height);
+  return pdf.output("datauristring");
+}
+    
     async function createInvoicePdfDataUrl(pages) {
       const jsPDF = window.jspdf && window.jspdf.jsPDF;
       if (!jsPDF) {
