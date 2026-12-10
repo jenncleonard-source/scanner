@@ -687,93 +687,98 @@ async function createReceiptPdfDataUrl(imageDataUrl) {
       return sorted[Math.floor(sorted.length / 2)];
     }
 
-    function trackLoop() {
-      if (!mediaStream) {
-        animId = null;
-        return;
-      }
+let lastDetectionAt = 0;
+let detectionInterval = 50;
 
-      if (overlay.width !== overlay.clientWidth || overlay.height !== overlay.clientHeight) {
-        overlay.width = overlay.clientWidth;
-        overlay.height = overlay.clientHeight;
-      }
+function trackLoop(now) {
+  if (!mediaStream) {
+    animId = null;
+    return;
+  }
 
-      const raw = detectBounds();
+  if (overlay.width !== overlay.clientWidth ||
+      overlay.height !== overlay.clientHeight) {
+    overlay.width = overlay.clientWidth;
+    overlay.height = overlay.clientHeight;
+  }
 
-      if (raw) {
-        boundsHistory.push(raw);
-        if (boundsHistory.length > 5) boundsHistory.shift();
+  if (!lastDetectionAt || now - lastDetectionAt >= detectionInterval) {
+    lastDetectionAt = now;
+    const raw = detectBounds();
 
-        const stable = {
-          l: median(boundsHistory.map(bound => bound.l)),
-          t: median(boundsHistory.map(bound => bound.t)),
-          r: median(boundsHistory.map(bound => bound.r)),
-          b: median(boundsHistory.map(bound => bound.b))
-        };
+    if (raw) {
+      boundsHistory.push(raw);
+      if (boundsHistory.length > 3) boundsHistory.shift();
 
-        if (!box.locked) {
-          box = { ...stable, locked: true, lost: 0 };
-        } else {
-          box.lost = 0;
-          const smoothing = 0.10;
-          const maxStepPerFrame = 0.012;
+      const stable = {
+        l: median(boundsHistory.map(bound => bound.l)),
+        t: median(boundsHistory.map(bound => bound.t)),
+        r: median(boundsHistory.map(bound => bound.r)),
+        b: median(boundsHistory.map(bound => bound.b))
+      };
 
-          for (const edge of ["l", "t", "r", "b"]) {
-            const difference = stable[edge] - box[edge];
-            const step = Math.max(
-              -maxStepPerFrame,
-              Math.min(maxStepPerFrame, difference * smoothing)
-            );
-            box[edge] += step;
-          }
-        }
-      } else if (box.locked) {
-        box.lost++;
-        if (box.lost > 30) {
-          box.locked = false;
-          boundsHistory = [];
-        }
-      }
-
-      oCtx.clearRect(0, 0, overlay.width, overlay.height);
-
-      if (box.locked) {
-        const x = box.l * overlay.width;
-        const y = box.t * overlay.height;
-        const w = (box.r - box.l) * overlay.width;
-        const h = (box.b - box.t) * overlay.height;
-
-        oCtx.fillStyle = "rgba(0,0,0,.32)";
-        oCtx.fillRect(0, 0, overlay.width, y);
-        oCtx.fillRect(0, y + h, overlay.width, overlay.height - (y + h));
-        oCtx.fillRect(0, y, x, h);
-        oCtx.fillRect(x + w, y, overlay.width - (x + w), h);
-
-        oCtx.strokeStyle = "#22c55e";
-        oCtx.lineWidth = 3.5;
-        oCtx.strokeRect(x, y, w, h);
-        camHint.innerText = "Document locked • Tap Capture";
+      if (!box.locked) {
+        box = { ...stable, locked: true, lost: 0 };
       } else {
-        const cx = overlay.width / 2;
-        const cy = overlay.height / 2;
+        box.lost = 0;
+        const smoothing = 0.22;
+        const maxStep = 0.025;
 
-        oCtx.strokeStyle = "rgba(212,175,122,.75)";
-        oCtx.lineWidth = 2;
-        oCtx.beginPath();
-        oCtx.moveTo(cx - 18, cy);
-        oCtx.lineTo(cx + 18, cy);
-        oCtx.moveTo(cx, cy - 18);
-        oCtx.lineTo(cx, cy + 18);
-        oCtx.stroke();
-
-        camHint.innerText = mode === "receipt"
-          ? "Center receipt inside frame"
-          : "Center invoice page inside frame";
+        for (const edge of ["l", "t", "r", "b"]) {
+          const difference = stable[edge] - box[edge];
+          box[edge] += Math.max(
+            -maxStep,
+            Math.min(maxStep, difference * smoothing)
+          );
+        }
       }
-
-      animId = requestAnimationFrame(trackLoop);
+    } else if (box.locked) {
+      box.lost++;
+      if (box.lost > 30) {
+        box.locked = false;
+        boundsHistory = [];
+      }
     }
+  }
 
+  oCtx.clearRect(0, 0, overlay.width, overlay.height);
+
+  if (box.locked) {
+    const x = box.l * overlay.width;
+    const y = box.t * overlay.height;
+    const w = (box.r - box.l) * overlay.width;
+    const h = (box.b - box.t) * overlay.height;
+
+    oCtx.fillStyle = "rgba(0,0,0,.32)";
+    oCtx.fillRect(0, 0, overlay.width, y);
+    oCtx.fillRect(0, y + h, overlay.width, overlay.height - (y + h));
+    oCtx.fillRect(0, y, x, h);
+    oCtx.fillRect(x + w, y, overlay.width - (x + w), h);
+
+    oCtx.strokeStyle = "#22c55e";
+    oCtx.lineWidth = 3.5;
+    oCtx.strokeRect(x, y, w, h);
+    camHint.innerText = "Document locked • Tap Capture";
+  } else {
+    const cx = overlay.width / 2;
+    const cy = overlay.height / 2;
+
+    oCtx.strokeStyle = "rgba(212,175,122,.75)";
+    oCtx.lineWidth = 2;
+    oCtx.beginPath();
+    oCtx.moveTo(cx - 18, cy);
+    oCtx.lineTo(cx + 18, cy);
+    oCtx.moveTo(cx, cy - 18);
+    oCtx.lineTo(cx, cy + 18);
+    oCtx.stroke();
+
+    camHint.innerText = mode === "receipt"
+      ? "Center receipt inside frame"
+      : "Center invoice page inside frame";
+  }
+
+  animId = requestAnimationFrame(trackLoop);
+}
     function captureLiveFrame() {
       const vw = video.videoWidth;
       const vh = video.videoHeight;
