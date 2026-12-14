@@ -411,6 +411,25 @@ async function createReceiptPdfDataUrl(imageDataUrl) {
       snapReceiptBtn.innerText = "📷 Capture Receipt";
     }
 
+    async function enableContinuousAutofocus(stream) {
+  const track = stream.getVideoTracks()[0];
+  if (!track || typeof track.getCapabilities !== "function" ||
+      typeof track.applyConstraints !== "function") {
+    return;
+  }
+
+  try {
+    const focusModes = track.getCapabilities().focusMode;
+    if (!focusModes || !focusModes.includes("continuous")) return;
+
+    await track.applyConstraints({
+      advanced: [{ focusMode: "continuous" }]
+    });
+  } catch (error) {
+    console.warn("Could not enable continuous autofocus:", error);
+  }
+}
+    
     async function openScanner(selectedMode, preservePending = false) {
       mode = selectedMode;
 
