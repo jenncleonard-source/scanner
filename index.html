@@ -494,6 +494,18 @@ async function createReceiptPdfDataUrl(imageDataUrl) {
           audio: false
         });
 
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+  video: {
+    facingMode: { ideal: "environment" },
+    width: { ideal: 1920 },
+    height: { ideal: 1440 }
+  },
+  audio: false
+});
+
+await enableContinuousAutofocus(mediaStream); // Add this line
+video.srcObject = mediaStream;
+        
         video.srcObject = mediaStream;
 
         try {
